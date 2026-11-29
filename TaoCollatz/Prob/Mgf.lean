@@ -107,15 +107,15 @@ theorem pascalNe3_eq_ite (b : ℕ) :
     = (4 / 3 : ℝ≥0∞) * (if b = 3 then 0
       else if b < 2 then 0 else ((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b)
   by_cases h3 : b = 3
-  · rw [if_pos (Or.inr h3), if_pos h3, mul_zero]
+  · rw [ite_eq_left (Or.inr h3), ite_eq_left h3, mul_zero]
   · by_cases h2 : b < 2
-    · rw [if_pos (Or.inl h2), if_neg h3, if_pos h2, mul_zero]
-    · rw [if_neg (by tauto), if_neg h3, if_neg h2]
+    · rw [ite_eq_left (Or.inl h2), ite_eq_right h3, ite_eq_left h2, mul_zero]
+    · rw [ite_eq_right (by tauto), ite_eq_right h3, ite_eq_right h2]
 
 /-- The `Pascal` mass at `3` is `4⁻¹`. -/
 theorem pascal_apply_three : pascal 3 = 4⁻¹ := by
   show (if 3 < 2 then (0 : ℝ≥0∞) else ((3 - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ 3) = 4⁻¹
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   rw [show ((3 - 1 : ℕ) : ℝ≥0∞) = 2 from by norm_num, ← ENNReal.inv_pow,
     show ((2 : ℝ≥0∞) ^ 3)⁻¹ = 8⁻¹ from by norm_num]
   rw [show (2 : ℝ≥0∞) * 8⁻¹ = (2 * 8⁻¹ : ℝ≥0∞) from rfl]
@@ -133,7 +133,7 @@ theorem tiltZ_pascalNe3_add (lam : ℝ) :
       = pascal 3 * expW lam 3
         + ∑' b, if b = 3 then 0 else pascal b * expW lam b := by
     rw [tiltZ]
-    convert ENNReal.tsum_eq_add_tsum_ite (f := fun b => pascal b * expW lam b) 3
+    convert tsum_eq_add_tsum_ite (f := fun b => pascal b * expW lam b) 3
       using 3
     funext b
     split_ifs <;> rfl
@@ -201,7 +201,7 @@ theorem tiltZ_geomHalf_le {lam : ℝ} (hhi : lam ≤ 1 / 50) :
 theorem pascalNe3_apply_two : pascalNe3 2 = 3⁻¹ := by
   show (if 2 < 2 ∨ 2 = 3 then (0 : ℝ≥0∞)
       else (4 / 3) * (((2 - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ 2)) = 3⁻¹
-  rw [if_neg (by omega)]
+  rw [ite_eq_right (by omega)]
   rw [show ((2 - 1 : ℕ) : ℝ≥0∞) = 1 from by norm_num, one_mul, ← ENNReal.inv_pow,
     show ((2 : ℝ≥0∞) ^ 2)⁻¹ = 4⁻¹ from by norm_num, div_eq_mul_inv,
     show (4 : ℝ≥0∞) * 3⁻¹ * 4⁻¹ = (4 * 4⁻¹) * 3⁻¹ from by ring,
@@ -210,7 +210,7 @@ theorem pascalNe3_apply_two : pascalNe3 2 = 3⁻¹ := by
 theorem tiltZ_pascalNe3_ne_zero (lam : ℝ) : tiltZ pascalNe3 (expW lam) ≠ 0 := by
   intro h0
   have hle : pascalNe3 2 * expW lam 2 ≤ tiltZ pascalNe3 (expW lam) :=
-    ENNReal.le_tsum 2
+    le_tsum (fun d => pascalNe3 d * expW lam d) 2
   rw [h0, le_zero_iff, mul_eq_zero] at hle
   rcases hle with h | h
   · rw [pascalNe3_apply_two] at h
@@ -356,7 +356,7 @@ theorem tiltZ_hold_factor (l1 l2 : ℝ)
 theorem tiltZ_hold_ne_zero (l1 l2 : ℝ) : tiltZ hold (expW2 l1 l2) ≠ 0 := by
   intro h0
   have hle : hold (1, 3) * expW2 l1 l2 (1, 3) ≤ tiltZ hold (expW2 l1 l2) :=
-    ENNReal.le_tsum _
+    le_tsum (fun d => hold d * expW2 l1 l2 d) (1, 3)
   rw [h0, le_zero_iff, mul_eq_zero] at hle
   rcases hle with h | h
   · have h13 := hold_apply_one_three
@@ -401,7 +401,7 @@ theorem tiltZ_hold_le {l1 l2 : ℝ} (h1hi : l1 ≤ 1 / 50)
           = 4⁻¹ * (3 * 4⁻¹) ^ ((j + 1) - 1) from by
         rw [show geomQuarter (j + 1)
             = if (j + 1) = 0 then 0 else 4⁻¹ * (3 * 4⁻¹) ^ ((j + 1) - 1) from rfl,
-          if_neg (by omega)],
+          ite_eq_right (by omega)],
         Nat.add_sub_cancel]
       have hsplit : ENNReal.ofReal (Real.exp (l1 * (j + 1 : ℕ) + 3 * l2))
           = ENNReal.ofReal (Real.exp l1 * Real.exp (3 * l2))
@@ -458,10 +458,10 @@ theorem tiltZ_hold_le {l1 l2 : ℝ} (h1hi : l1 ≤ 1 / 50)
                 _ ≤ ENNReal.ofReal (171 / 196) :=
                     ENNReal.ofReal_le_ofReal (by norm_num)
         _ = ENNReal.ofReal (171 / 196) ^ j := one_mul _
-  refine le_trans (ENNReal.tsum_le_tsum hbound) ?_
+  refine le_trans (tsum_le_tsum hbound) ?_
   have hgeom : ∑' k : ℕ, ENNReal.ofReal (171 / 196) ^ (k - 1)
       = 1 + ∑' j : ℕ, ENNReal.ofReal (171 / 196) ^ j := by
-    rw [tsum_eq_zero_add' ENNReal.summable]
+    rw [tsum_eq_zero_add' CompleteLattice.summable]
     congr 1
   rw [hgeom, ENNReal.tsum_geometric]
   have hsub : (1 : ℝ≥0∞) - ENNReal.ofReal (171 / 196) = ENNReal.ofReal (25 / 196) := by
@@ -591,11 +591,11 @@ theorem tiltZ_hold_fst (μ : ℝ) :
       rw [show geomQuarter 0 = 0 from rfl, zero_mul]
       simp
     | (j + 1) =>
-      rw [if_neg (Nat.succ_ne_zero j), Nat.add_sub_cancel,
+      rw [ite_eq_right (Nat.succ_ne_zero j), Nat.add_sub_cancel,
         show geomQuarter (j + 1) = 4⁻¹ * (3 * 4⁻¹) ^ j from by
           rw [show geomQuarter (j + 1)
               = if (j + 1) = 0 then 0 else 4⁻¹ * (3 * 4⁻¹) ^ ((j + 1) - 1) from rfl,
-            if_neg (by omega), Nat.add_sub_cancel]]
+            ite_eq_right (by omega), Nat.add_sub_cancel]]
       have hsplit : ENNReal.ofReal (Real.exp (μ * (j + 1 : ℕ) + 3 * 0))
           = ENNReal.ofReal (Real.exp μ) * ENNReal.ofReal (Real.exp μ) ^ j := by
         rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← ENNReal.ofReal_mul
@@ -679,11 +679,11 @@ theorem tiltZ_hold_snd {μ : ℝ} (hlo : -(1 / 50) ≤ μ) (hhi : μ ≤ 1 / 50)
       rw [show geomQuarter 0 = 0 from rfl, zero_mul]
       simp
     | (j + 1) =>
-      rw [if_neg (Nat.succ_ne_zero j), Nat.add_sub_cancel,
+      rw [ite_eq_right (Nat.succ_ne_zero j), Nat.add_sub_cancel,
         show geomQuarter (j + 1) = 4⁻¹ * (3 * 4⁻¹) ^ j from by
           rw [show geomQuarter (j + 1)
               = if (j + 1) = 0 then 0 else 4⁻¹ * (3 * 4⁻¹) ^ ((j + 1) - 1) from rfl,
-            if_neg (by omega), Nat.add_sub_cancel],
+            ite_eq_right (by omega), Nat.add_sub_cancel],
         show (0 : ℝ) * ((j + 1 : ℕ) : ℝ) + 3 * μ = 3 * μ from by
           push_cast
           ring]
@@ -918,11 +918,11 @@ theorem tiltZ_hold_closed {l1 l2 : ℝ}
       rw [show geomQuarter 0 = 0 from rfl, zero_mul]
       simp
     | (j + 1) =>
-      rw [if_neg (Nat.succ_ne_zero j), Nat.add_sub_cancel,
+      rw [ite_eq_right (Nat.succ_ne_zero j), Nat.add_sub_cancel,
         show geomQuarter (j + 1) = 4⁻¹ * (3 * 4⁻¹) ^ j from by
           rw [show geomQuarter (j + 1)
               = if (j + 1) = 0 then 0 else 4⁻¹ * (3 * 4⁻¹) ^ ((j + 1) - 1) from rfl,
-            if_neg (by omega), Nat.add_sub_cancel]]
+            ite_eq_right (by omega), Nat.add_sub_cancel]]
       have hsplit : ENNReal.ofReal (Real.exp (l1 * (j + 1 : ℕ) + 3 * l2))
           = ENNReal.ofReal (Real.exp (l1 + 3 * l2))
             * ENNReal.ofReal (Real.exp l1) ^ j := by

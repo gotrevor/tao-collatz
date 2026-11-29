@@ -83,8 +83,8 @@ theorem Qstop_eq (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) :
     intro j l
     rw [Qstop]
     rcases Nat.lt_or_ge half j with hj | hj
-    · rw [if_pos hj]
-    · rw [if_neg (by omega), Q_rec _ _ _ _ _ hj]
+    · rw [ite_eq_left hj]
+    · rw [ite_eq_right (by omega), Q_rec _ _ _ _ _ hj]
       congr 1
       apply tsum_congr
       intro d
@@ -210,7 +210,7 @@ theorem Q_le_fpDist_expect (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε :
           (PMF.tsum_mul_ofReal_le_one hold _ (fun d => Q_le_one _ _ _ hε _ _))
       rw [hlift, fpDist, PMF.tsum_bind_mul]
       -- termwise comparison under the hold average
-      refine ENNReal.tsum_le_tsum fun d => ?_
+      refine tsum_le_tsum fun d => ?_
       by_cases h0 : hold d = 0
       · rw [h0, zero_mul, zero_mul]
       · have hd2 := hold_support_snd_ge d (by rwa [PMF.mem_support_iff])
@@ -219,8 +219,8 @@ theorem Q_le_fpDist_expect (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε :
         · -- overshoot: the endpoint is d itself
           refine le_of_eq ?_
           rw [tsum_eq_single d (fun e he => by
-            rw [PMF.pure_apply, if_neg he, zero_mul])]
-          rw [PMF.pure_apply, if_pos rfl, one_mul]
+            rw [PMF.pure_apply, ite_eq_right he, zero_mul])]
+          rw [PMF.pure_apply, ite_eq_left rfl, one_mul]
         · -- within budget: recurse with s - d₂ from (j+d₁, l+d₂)
           push Not at hcond
           rw [PMF.tsum_map_mul]

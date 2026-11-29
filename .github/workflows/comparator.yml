@@ -46,11 +46,12 @@ jobs:
     env:
       # lean4export MUST match the Lean version of THIS project's oleans, or it refuses them with
       # "incompatible header". Keep in lockstep with lean-toolchain -- BUT lean4export only tags
-      # x.y.0 releases (no v4.33.1 tag exists), so this is the nearest existing SOURCE ref; the
-      # build step below overwrites its lean-toolchain with THIS repo's, so the binary is built on
-      # our exact toolchain and accepts our oleans. The cache key hashes our lean-toolchain, so a
-      # patch-version bump still rotates the cache even when this tag does not change.
-      LEAN4EXPORT_TAG: v4.33.0
+      # x.y.0 releases, and has no v4.36.0 tag at all, so this is a commit SHA (lean4export
+      # master, the rev the v4.36.0 build of our dependency set uses); `git checkout` takes either.
+      # The build step below overwrites its lean-toolchain with THIS repo's, so the binary is built
+      # on our exact toolchain and accepts our oleans. The cache key hashes our lean-toolchain, so
+      # a patch-version bump still rotates the cache even when this ref does not change.
+      LEAN4EXPORT_TAG: df81913eee5519d5a88ae5b0fd701b5298cc29ab
       # The other three verifier components ship no usable release tags (landrun's tags stop at
       # v0.1.9 while it reports 0.1.15), so they are pinned by SHA. They used to be cloned from
       # `main`, which combined with the cache below was worse than merely irreproducible -- it was

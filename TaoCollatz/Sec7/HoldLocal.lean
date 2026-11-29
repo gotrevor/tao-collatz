@@ -290,7 +290,7 @@ theorem holdSum_halfspace_le {l1 l2 : ℝ}
       ≤ ENNReal.ofReal (Real.exp (-a)) * tiltZ hold (expW2 l1 l2) ^ n := by
     rw [← tiltZ_iidSum hold (expW2_zero l1 l2) (expW2_add l1 l2) hZ0 hZt n, tiltZ,
       ← ENNReal.tsum_mul_left]
-    refine ENNReal.tsum_le_tsum fun d => ?_
+    refine tsum_le_tsum fun d => ?_
     split_ifs with h
     · have hw : ENNReal.ofReal (Real.exp a) ≤ expW2 l1 l2 d := by
         simp only [expW2]
@@ -347,7 +347,7 @@ theorem holdSum_halfspace_le_of_mgf {l1 l2 M : ℝ}
       ≤ ENNReal.ofReal (Real.exp (-a)) * tiltZ hold (expW2 l1 l2) ^ n := by
     rw [← tiltZ_iidSum hold (expW2_zero l1 l2) (expW2_add l1 l2) hZ0 hZt n, tiltZ,
       ← ENNReal.tsum_mul_left]
-    refine ENNReal.tsum_le_tsum fun d => ?_
+    refine tsum_le_tsum fun d => ?_
     split_ifs with h
     · have hw : ENNReal.ofReal (Real.exp a) ≤ expW2 l1 l2 d := by
         simp only [expW2]
@@ -381,8 +381,8 @@ theorem hold_tail_bound :
   · -- n = 0: point mass at the origin
     simp only [holdSum_eq_iidSum, iidSum_zero]
     rw [tsum_eq_single (0 : ℕ × ℤ) (fun d hd => by
-      rw [PMF.pure_apply, if_neg hd, ENNReal.toReal_zero, ite_self])]
-    rw [PMF.pure_apply, if_pos rfl, ENNReal.toReal_one]
+      rw [PMF.pure_apply, ite_eq_right hd, ENNReal.toReal_zero, ite_self])]
+    rw [PMF.pure_apply, ite_eq_left rfl, ENNReal.toReal_one]
     split_ifs with h0
     · have hlam0 : lam = 0 := by
         simp only [Prod.fst_zero, Prod.snd_zero] at h0
@@ -454,31 +454,31 @@ theorem hold_tail_bound :
             + (if (d.2 : ℝ) - 16 * n ≤ -lam then (iidSum hold n) d else 0) := by
       intro d
       by_cases h0 : lam ≤ ‖(((d.1 : ℝ) - 4 * n, (d.2 : ℝ) - 16 * n) : ℝ × ℝ)‖
-      · rw [if_pos h0]
+      · rw [ite_eq_left h0]
         rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at h0
         rcases le_max_iff.mp h0 with h | h
         · rcases le_abs.mp h with h' | h'
-          · exact le_of_eq (if_pos h').symm |>.trans
+          · exact le_of_eq (ite_eq_left h').symm |>.trans
               (((self_le_add_right _ _).trans (self_le_add_right _ _)).trans
                 (self_le_add_right _ _))
           · have hc : (d.1 : ℝ) - 4 * n ≤ -lam := by linarith
-            exact le_of_eq (if_pos hc).symm |>.trans
+            exact le_of_eq (ite_eq_left hc).symm |>.trans
               (((self_le_add_left _ _).trans (self_le_add_right _ _)).trans
                 (self_le_add_right _ _))
         · rcases le_abs.mp h with h' | h'
-          · exact le_of_eq (if_pos h').symm |>.trans
+          · exact le_of_eq (ite_eq_left h').symm |>.trans
               ((self_le_add_left _ _).trans (self_le_add_right _ _))
           · have hc : (d.2 : ℝ) - 16 * n ≤ -lam := by linarith
-            exact le_of_eq (if_pos hc).symm |>.trans (self_le_add_left _ _)
-      · rw [if_neg h0]
+            exact le_of_eq (ite_eq_left hc).symm |>.trans (self_le_add_left _ _)
+      · rw [ite_eq_right h0]
         exact bot_le
     -- the ENNReal tail mass bound
     have hchain : (∑' d : ℕ × ℤ,
         if lam ≤ ‖(((d.1 : ℝ) - 4 * n, (d.2 : ℝ) - 16 * n) : ℝ × ℝ)‖
           then (iidSum hold n) d else 0)
         ≤ 4 * ENNReal.ofReal B := by
-      refine le_trans (ENNReal.tsum_le_tsum hsplit) ?_
-      rw [ENNReal.tsum_add, ENNReal.tsum_add, ENNReal.tsum_add]
+      refine le_trans (tsum_le_tsum hsplit) ?_
+      rw [tsum_add, tsum_add, tsum_add]
       calc _ ≤ ENNReal.ofReal B + ENNReal.ofReal B + ENNReal.ofReal B
             + ENNReal.ofReal B :=
             add_le_add (add_le_add (add_le_add hT1 hT2) hT3) hT4

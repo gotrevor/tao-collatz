@@ -368,10 +368,10 @@ theorem hold_weight_expect_core (A : ℝ) (hA : 0 < A) (K M1 T : ℕ)
     intro k
     simp only [hg1def, hg2def, hg3def]
     rcases le_or_gt k K with h1 | h1
-    · rw [if_pos h1, if_neg (by omega), if_neg (by omega)]; ring
+    · rw [ite_eq_left h1, ite_eq_right (by omega), ite_eq_right (by omega)]; ring
     · rcases le_or_gt k (m / 2) with h2 | h2
-      · rw [if_neg (by omega), if_pos ⟨h1, h2⟩, if_neg (by omega)]; ring
-      · rw [if_neg (by omega), if_neg (by omega), if_pos ⟨h1, h2⟩]; ring
+      · rw [ite_eq_right (by omega), ite_eq_left ⟨h1, h2⟩, ite_eq_right (by omega)]; ring
+      · rw [ite_eq_right (by omega), ite_eq_right (by omega), ite_eq_left ⟨h1, h2⟩]; ring
   have hg1sum : Summable g1 := Summable.of_nonneg_of_le
     (fun k => by simp only [hg1def]; split_ifs; exacts [hterm0 k, le_rfl])
     (fun k => by simp only [hg1def]; split_ifs; exacts [hterm_le k, hp0 k]) hpsum

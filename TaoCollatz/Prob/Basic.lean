@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Trevor Morris
 -/
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import Mathlib.Data.Complex.Basic
+import Mathlib.Basic.Complex.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Analysis.Complex.Norm
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
@@ -36,7 +36,7 @@ theorem tsum_bind_mul {β : Type*} (p : PMF α) (f : α → PMF β) (g : β → 
   calc ∑' b, (∑' a, p a * f a b) * g b
       = ∑' b, ∑' a, p a * f a b * g b :=
         tsum_congr fun b => ENNReal.tsum_mul_right.symm
-    _ = ∑' a, ∑' b, p a * f a b * g b := ENNReal.tsum_comm
+    _ = ∑' a, ∑' b, p a * f a b * g b := tsum_comm
     _ = ∑' a, p a * ∑' b, f a b * g b := tsum_congr fun a => by
         rw [← ENNReal.tsum_mul_left]
         exact tsum_congr fun b => mul_assoc _ _ _
@@ -95,7 +95,7 @@ theorem tsum_mul_ofReal_le_one (p : PMF α) (f : α → ℝ) (hf : ∀ x, f x �
     ∑' x, p x * ENNReal.ofReal (f x) ≤ 1 := by
   calc ∑' x, p x * ENNReal.ofReal (f x)
       ≤ ∑' x, p x * 1 :=
-        ENNReal.tsum_le_tsum fun x =>
+        tsum_le_tsum fun x =>
           mul_le_mul_right (ENNReal.ofReal_le_one.mpr (hf x)) _
     _ = 1 := by rw [tsum_congr fun x => mul_one (p x), p.tsum_coe]
 
@@ -129,8 +129,9 @@ theorem apply_le_map_apply {β : Type*} (p : PMF α) (f : α → β) (a : α) :
     p a ≤ (p.map f) (f a) := by
   classical
   rw [PMF.map_apply]
-  calc p a = if f a = f a then p a else 0 := by rw [if_pos rfl]
-    _ ≤ ∑' a', if f a = f a' then p a' else 0 := ENNReal.le_tsum a
+  calc p a = if f a = f a then p a else 0 := by rw [ite_eq_left rfl]
+    _ ≤ ∑' a', if f a = f a' then p a' else 0 :=
+      le_tsum (fun a' => if f a = f a' then p a' else 0) a
 
 /-- Every coordinate of a vector in the support of `p.iid n` lies in `p.support`. -/
 theorem iid_support_coord (p : PMF α) :
@@ -216,10 +217,10 @@ theorem iid_apply_eq_prod (p : PMF α) (n : Nat) (v : Fin n → α) :
       rw [tsum_eq_single (v 0)]
       · rw [PMF.map_apply]
         rw [tsum_eq_single (Fin.tail v)]
-        · rw [if_pos (Fin.cons_self_tail v).symm, ih, Fin.prod_univ_succ]
+        · rw [ite_eq_left (Fin.cons_self_tail v).symm, ih, Fin.prod_univ_succ]
           congr 1
         · intro w hw
-          rw [if_neg]
+          rw [ite_eq_right]
           intro heq
           apply hw
           funext j
@@ -228,9 +229,9 @@ theorem iid_apply_eq_prod (p : PMF α) (n : Nat) (v : Fin n → α) :
         rw [PMF.map_apply]
         rw [mul_eq_zero]
         right
-        apply ENNReal.tsum_eq_zero.mpr
+        apply tsum_eq_zero_iff.mpr
         intro w
-        rw [if_neg]
+        rw [ite_eq_right]
         intro heq
         apply ha
         exact (congrFun heq 0).symm

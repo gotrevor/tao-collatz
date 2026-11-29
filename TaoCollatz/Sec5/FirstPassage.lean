@@ -80,7 +80,7 @@ theorem passTime_stepback (x N k : ℕ) (hpass : passes x N) (hk : k ≤ passTim
         omega
       exact Nat.le_antisymm hle1 hle2
     unfold passLoc
-    rw [if_pos hpassM, if_pos hpass, hTM, hshift, show k + (T - k) = T from by omega]
+    rw [ite_eq_left hpassM, ite_eq_left hpass, hTM, hshift, show k + (T - k) = T from by omega]
 
 /-- The odd numbers in `[lo, hi]`, as a `Finset` (window support). -/
 noncomputable def logWindow (lo hi : ℝ) : Finset ℕ :=
@@ -111,10 +111,10 @@ noncomputable def logUnifOdd (lo hi : ℝ) : PMF ℕ :=
           have h0 := hsum0 M₀ hM₀
           rw [ENNReal.inv_eq_zero] at h0
           exact ENNReal.natCast_ne_top M₀ h0
-        rw [Finset.sum_congr rfl (fun N hN => if_pos hN)]
+        rw [Finset.sum_congr rfl (fun N hN => ite_eq_left hN)]
         simp_rw [div_eq_mul_inv]
         rw [← Finset.sum_mul, ENNReal.mul_inv_cancel hne0 hnetop])
-      (by intro a ha; rw [if_neg ha])
+      (by intro a ha; rw [ite_eq_right ha])
   else PMF.pure 1
 
 /-- Paper (1.18): the scaling exponent `α = 1.001`. -/
@@ -149,11 +149,11 @@ theorem logUnifOdd_support_le {lo hi : ℝ} (hhi : 1 ≤ hi)
     {N : ℕ} (hN : N ∈ (logUnifOdd lo hi).support) : N % 2 = 1 ∧ (N : ℝ) ≤ hi := by
   unfold logUnifOdd at hN
   by_cases h : (logWindow lo hi).Nonempty
-  · rw [dif_pos h, PMF.mem_support_ofFinset_iff] at hN
+  · rw [dite_eq_left h, PMF.mem_support_ofFinset_iff] at hN
     have hw := hN.1
     simp only [logWindow, Finset.mem_filter, Finset.mem_range] at hw
     exact ⟨hw.2.1, hw.2.2.2⟩
-  · rw [dif_neg h, PMF.mem_support_iff, PMF.pure_apply] at hN
+  · rw [dite_eq_right h, PMF.mem_support_iff, PMF.pure_apply] at hN
     have hN1 : N = 1 := by by_contra hne; simp [hne] at hN
     subst hN1
     exact ⟨by norm_num, by exact_mod_cast hhi⟩
@@ -171,7 +171,7 @@ theorem logUnifOdd_map_even_zero {lo hi : ℝ} (hhi : 1 ≤ hi) {n' : ℕ} (hn' 
     ((logUnifOdd lo hi).map fun N => (N : ZMod (2 ^ n'))) r = 0 := by
   rw [show (fun N : ZMod (2 ^ n') => N) = id from rfl, PMF.map_id]
   show (PMF.map (fun N : ℕ => (N : ZMod (2 ^ n'))) (logUnifOdd lo hi)) r = 0
-  rw [PMF.map_apply, ENNReal.tsum_eq_zero]
+  rw [PMF.map_apply, tsum_eq_zero_iff]
   intro N
   split_ifs with hcond
   · by_contra hne
@@ -282,7 +282,7 @@ theorem logUnifOdd_apply_of_nonempty {lo hi : ℝ} (h : (logWindow lo hi).Nonemp
       = if N ∈ logWindow lo hi then
           (N : ℝ≥0∞)⁻¹ / (∑ M ∈ logWindow lo hi, (M : ℝ≥0∞)⁻¹) else 0 := by
   unfold logUnifOdd
-  rw [dif_pos h, PMF.ofFinset_apply]
+  rw [dite_eq_left h, PMF.ofFinset_apply]
 
 /-- **Pushforward-mass identity** — the class mass glue of the integral-test dTV reduction.  In the
 nonempty-window case the reduction `logUnifOdd lo hi` mod `2^{n'}` puts real mass `S_r / D` on residue
@@ -306,14 +306,14 @@ theorem map_res_apply_toReal {lo hi : ℝ} (h : (logWindow lo hi).Nonempty) {n' 
     show (PMF.map (fun N : ℕ => (N : ZMod (2 ^ n'))) (logUnifOdd lo hi)) r = _
     rw [PMF.map_apply]
     rw [tsum_eq_sum (s := logWindow lo hi) (fun N hN => by
-      rw [logUnifOdd_apply_of_nonempty h, if_neg hN]; split_ifs <;> rfl)]
+      rw [logUnifOdd_apply_of_nonempty h, ite_eq_right hN]; split_ifs <;> rfl)]
     -- ENNReal has no `sum_div`; push the normalizer as `* D⁻¹` instead.
     rw [Finset.sum_filter, div_eq_mul_inv, Finset.sum_mul]
     refine Finset.sum_congr rfl fun N hN => ?_
-    rw [logUnifOdd_apply_of_nonempty h, if_pos hN]
+    rw [logUnifOdd_apply_of_nonempty h, ite_eq_left hN]
     by_cases hc : (N : ZMod (2 ^ n')) = r
-    · rw [if_pos hc.symm, if_pos hc, div_eq_mul_inv]
-    · rw [if_neg (fun hh => hc hh.symm), if_neg hc, zero_mul]
+    · rw [ite_eq_left hc.symm, ite_eq_left hc, div_eq_mul_inv]
+    · rw [ite_eq_right (fun hh => hc hh.symm), ite_eq_right hc, zero_mul]
   rw [hmap, ENNReal.toReal_div]
   congr 1
   · rw [ENNReal.toReal_sum fun N hN => by
@@ -379,12 +379,12 @@ theorem intTest_dTV_le {lo hi : ℝ} (hhi : 1 ≤ hi) (hne : (logWindow lo hi).N
       refine Finset.sum_eq_zero fun r hr => ?_
       rw [Finset.mem_filter] at hr
       have hre : r.val % 2 = 0 := by omega
-      rw [logUnifOdd_map_even_zero hhi hn' r hre, unifOddMod_apply_of_pos n' hn' r, if_neg (by omega)]
+      rw [logUnifOdd_map_even_zero hhi hn' r hre, unifOddMod_apply_of_pos n' hn' r, ite_eq_right (by omega)]
       simp
     rw [heven, add_zero]
     refine Finset.sum_congr rfl fun r hr => ?_
     rw [Finset.mem_filter] at hr
-    rw [map_res_apply_toReal hne r, unifOddMod_apply_of_pos n' hn' r, if_pos hr.2, hu]
+    rw [map_res_apply_toReal hne r, unifOddMod_apply_of_pos n' hn' r, ite_eq_left hr.2, hu]
   rw [hdtv]
   calc ∑ r ∈ O, |classMass lo hi n' r / windowMass lo hi - (O.card : ℝ)⁻¹|
       ≤ 2 * ε * (O.card : ℝ) / windowMass lo hi :=
@@ -1330,8 +1330,8 @@ theorem geomHalf_underflow_le_Gweight (c C : ℝ)
     intro L
     by_cases hL : (L : ℝ) ≤ 2 * n - lam
     · have hdev : lam ≤ |(L : ℝ) - 2 * n| := le_abs.mpr (Or.inr (by linarith))
-      rw [if_pos hL, if_pos hdev]
-    · rw [if_neg hL]; positivity
+      rw [ite_eq_left hL, ite_eq_left hdev]
+    · rw [ite_eq_right hL]; positivity
   have hsum : Summable fun L : Nat =>
       if lam ≤ |(L : ℝ) - 2 * n| then ((iidSum geomHalf n) L).toReal else 0 :=
     Summable.of_nonneg_of_le (fun L => by split <;> positivity)

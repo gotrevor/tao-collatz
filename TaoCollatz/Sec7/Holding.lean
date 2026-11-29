@@ -74,7 +74,7 @@ theorem hold_map_fst : hold.map Prod.fst = geomQuarter := by
 /-- Slicing `hold` at a fixed first coordinate recovers the `geomQuarter` mass. -/
 theorem hold_fst_marginal (k : ℕ) : ∑' l : ℤ, hold (k, l) = geomQuarter k := by
   have h1 : hold.map Prod.fst k = ∑' l : ℤ, hold (k, l) := by
-    rw [PMF.map_apply, ENNReal.tsum_prod']
+    rw [PMF.map_apply, tsum_prod']
     rw [tsum_eq_single k (fun k' hk' => by simp [Ne.symm hk'])]
     exact tsum_congr fun l => by simp
   rw [← h1, hold_map_fst]
@@ -84,7 +84,7 @@ theorem hold_tsum_fst (f : ℕ → ℝ) (hf : ∀ k, 0 ≤ f k) :
     ∑' d : ℕ × ℤ, (hold d).toReal * f d.1 = ∑' k : ℕ, (geomQuarter k).toReal * f k := by
   have hEN : ∑' d : ℕ × ℤ, hold d * ENNReal.ofReal (f d.1)
       = ∑' k : ℕ, geomQuarter k * ENNReal.ofReal (f k) := by
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     refine tsum_congr fun k => ?_
     have : ∀ l : ℤ, hold (k, l) * ENNReal.ofReal (f (k, l).1)
         = hold (k, l) * ENNReal.ofReal (f k) := fun l => rfl
@@ -115,8 +115,8 @@ theorem hold_apply_pin (k₀ : ℕ) (y : ℤ) :
     have hz : ((pascalNe3.iid (k - 1)).map fun v => ((k : ℕ), ((3 : ℤ) + ∑ i, (v i : ℤ)))) (k₀, y)
         = 0 := by
       rw [PMF.map_apply]
-      refine ENNReal.tsum_eq_zero.mpr fun v => ?_
-      rw [if_neg (fun h => hk ((congrArg Prod.fst h).symm : k = k₀))]
+      refine tsum_eq_zero_iff.mpr fun v => ?_
+      rw [ite_eq_right (fun h => hk ((congrArg Prod.fst h).symm : k = k₀))]
     rw [hz, mul_zero])]
   congr 1
   rw [PMF.map_apply, PMF.map_apply]
@@ -132,7 +132,7 @@ theorem hold_apply_one_three : (hold (1, 3)).toReal = 4⁻¹ := by
   rw [h0, PMF.pure_map]
   have hval : ((3 : ℤ) + ∑ i : Fin 0, (((fun i : Fin 0 => i.elim0) i : ℕ) : ℤ)) = 3 := by
     simp
-  rw [hval, PMF.pure_apply, if_pos rfl, mul_one, geomQuarter_toReal]
+  rw [hval, PMF.pure_apply, ite_eq_left rfl, mul_one, geomQuarter_toReal]
   norm_num
 
 /-- `hold` at `(2, 3 + b)`: one `pascalNe3` increment on top of the base offset `3`. -/
@@ -150,11 +150,11 @@ theorem hold_apply_two (b : ℕ) : hold (2, 3 + (b : ℤ)) = geomQuarter 2 * pas
     rfl
   rw [hiid1, PMF.map_comp, PMF.map_apply]
   rw [tsum_eq_single b (fun a ha => by
-    rw [if_neg (fun h => ha (by
+    rw [ite_eq_right (fun h => ha (by
       simp only [Function.comp_apply] at h
       have h' : (3 : ℤ) + b = 3 + a := by simpa using h
       omega))]),
-    if_pos (by
+    ite_eq_left (by
       simp only [Function.comp_apply]
       simp)]
 
@@ -223,13 +223,13 @@ theorem Q_rec (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (j : ℕ) (l : ℤ)
     Q half W ε j l = Real.exp (-(ε ^ 3) * Set.indicator W 1 (j, l)) *
       ∑' d : ℕ × ℤ, (hold d).toReal * Q half W ε (j + d.1) (l + d.2) := by
   rw [Q]
-  rw [if_neg (by omega : ¬ half < j)]
+  rw [ite_eq_right (by omega : ¬ half < j)]
   congr 1
   apply tsum_congr
   intro d
   by_cases h0 : d.1 = 0
-  · rw [dif_pos h0, hold_zero_of_fst_zero h0, ENNReal.toReal_zero, zero_mul]
-  · rw [dif_neg h0]
+  · rw [dite_eq_left h0, hold_zero_of_fst_zero h0, ENNReal.toReal_zero, zero_mul]
+  · rw [dite_eq_right h0]
 
 /-- `Q` is nonnegative. -/
 theorem Q_nonneg (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) : ∀ j l, 0 ≤ Q half W ε j l := by

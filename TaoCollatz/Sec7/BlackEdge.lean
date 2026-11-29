@@ -169,7 +169,8 @@ theorem Q_fp_endpoint_le (n ξ : ℕ) (ε A : ℝ) (hA : 0 ≤ A) (hε : 0 ≤ �
   rcases Nat.lt_or_ge half j' with hout | hin
   · -- past the strip edge: LHS = 1, indicator = 0, edgeWeight = 1, QM ≥ 1
     rw [Q_boundary _ _ _ _ _ hout,
-      Set.indicator_of_notMem (fun hmem => absurd hmem.1 (by omega)) 1,
+      Set.indicator_of_notMem (s := whiteStrip n ξ) (a := (j', l + e.2))
+        (fun hmem => absurd hmem.1 (by omega)) 1,
       mul_zero, sub_zero, one_mul, edgeWeight_of_deep A (by omega), one_mul]
     exact hQM1
   · -- in strip: one Q_rec step, per-atom Q_le_Qm at depth m-1
@@ -239,7 +240,8 @@ theorem Q_fp_endpoint_le (n ξ : ℕ) (ε A : ℝ) (hA : 0 ≤ A) (hε : 0 ≤ �
       · have e1 : Set.indicator (whiteSet n ξ) (1 : ℕ × ℤ → ℝ) (j', l + e.2) = 0 :=
           Set.indicator_of_notMem hw 1
         have e2 : Set.indicator (whiteStrip n ξ) (1 : ℕ × ℤ → ℝ) (j', l + e.2) = 0 :=
-          Set.indicator_of_notMem (fun hmem => hw hmem.2) 1
+          Set.indicator_of_notMem (s := whiteStrip n ξ) (a := (j', l + e.2))
+            (fun hmem => hw hmem.2) 1
         rw [e1, e2, mul_zero, mul_zero, sub_zero, Real.exp_zero]
     calc Real.exp (-ε ^ 3 * Set.indicator (whiteSet n ξ) 1 (j', l + e.2)) *
           ∑' d : ℕ × ℤ,
@@ -295,12 +297,12 @@ theorem edgeWeight_summand_le {A : ℝ} (hA : 0 ≤ A) {m : ℕ} (hm : 2 ≤ m)
   have hexp_nonneg : (0 : ℝ) ≤ (m : ℝ) ^ (-A) * Real.exp (2 * A * (J : ℝ) / (m : ℝ)) :=
     mul_nonneg (Real.rpow_nonneg hmpos.le _) (Real.exp_pos _).le
   by_cases hbig : m < 2 * J
-  · rw [if_pos hbig]
+  · rw [ite_eq_left hbig]
     have hle1 : ((max (m - J) 1 : ℕ) : ℝ) ^ (-A) ≤ 1 :=
       Real.rpow_le_one_of_one_le_of_nonpos
         (by exact_mod_cast Nat.le_max_right (m - J) 1) (by linarith)
     linarith
-  · rw [if_neg hbig]
+  · rw [ite_eq_right hbig]
     push Not at hbig  -- `2 * J ≤ m`
     have hJm : J ≤ m := by omega
     have hmax : max (m - J) 1 = m - J := max_eq_left (by omega : (1 : ℕ) ≤ m - J)
@@ -737,21 +739,21 @@ theorem fpDist_fst_mgf_general {c C' : ℝ} (hc : 0 < c) (hC' : 0 < C')
       (fun j : ℕ => if j ≤ K then Real.exp (θ * (K : ℝ)) * M j else 0) := by
     refine summable_of_ne_finset_zero (s := Finset.range (K + 1)) (fun j hj => ?_)
     have hnle : ¬ j ≤ K := by simp only [Finset.mem_range, not_lt] at hj; omega
-    rw [if_neg hnle]
+    rw [ite_eq_right hnle]
   have hUsum : Summable U := hbulksum.add hsumT
   have hgU : ∀ j : ℕ, (∑' l : ℤ, f (j, l)) ≤ U j := by
     intro j
     rw [hg_eq j]
     simp only [hUdef]
     by_cases hjK : j ≤ K
-    · rw [if_pos hjK, if_neg (by omega : ¬ K < j), add_zero]
+    · rw [ite_eq_left hjK, ite_eq_right (by omega : ¬ K < j), add_zero]
       have hle : Real.exp (θ * (j : ℝ)) ≤ Real.exp (θ * (K : ℝ)) := by
         apply Real.exp_le_exp.mpr
         exact mul_le_mul_of_nonneg_left (by exact_mod_cast hjK) hθ0
       calc M j * Real.exp (θ * (j : ℝ)) ≤ M j * Real.exp (θ * (K : ℝ)) :=
             mul_le_mul_of_nonneg_left hle (hMnn j)
         _ = Real.exp (θ * (K : ℝ)) * M j := mul_comm _ _
-    · rw [if_neg hjK, if_pos (by omega : K < j), zero_add]
+    · rw [ite_eq_right hjK, ite_eq_left (by omega : K < j), zero_add]
       have hMenv : M j ≤ C' * (Gweight (1 + (s : ℝ)) (c * ((j : ℝ) - (s : ℝ) / 4))
           / Real.sqrt (1 + (s : ℝ))) := by rw [hMdef]; exact hcol s j
       calc M j * Real.exp (θ * (j : ℝ)) = Real.exp (θ * (j : ℝ)) * M j := mul_comm _ _
@@ -775,11 +777,11 @@ theorem fpDist_fst_mgf_general {c C' : ℝ} (hc : 0 < c) (hC' : 0 < C')
   have hindsum : Summable (fun j : ℕ => if j ≤ K then M j else 0) := by
     refine summable_of_ne_finset_zero (s := Finset.range (K + 1)) (fun j hj => ?_)
     have hnle : ¬ j ≤ K := by simp only [Finset.mem_range, not_lt] at hj; omega
-    rw [if_neg hnle]
+    rw [ite_eq_right hnle]
   have hindptw : ∀ j : ℕ, (if j ≤ K then M j else 0) ≤ M j := by
     intro j; by_cases h : j ≤ K
-    · rw [if_pos h]
-    · rw [if_neg h]; exact hMnn j
+    · rw [ite_eq_left h]
+    · rw [ite_eq_right h]; exact hMnn j
   have hindle : (∑' j : ℕ, if j ≤ K then M j else 0) ≤ ∑' j : ℕ, M j :=
     Summable.tsum_le_tsum hindptw hindsum hMsum
   calc ∑' (j : ℕ), ∑' (l : ℤ), f (j, l)
@@ -1059,15 +1061,15 @@ theorem fpDist_fst_tail_le_at (A : ℝ) (hA : 0 < A) (δ : ℝ) (hδ : 0 < δ) :
     refine Summable.of_nonneg_of_le (fun e => ?_) (fun e => ?_) hfp2d
     · positivity
     · by_cases h : m < 4 * e.1
-      · rw [if_pos h, mul_one]
-      · rw [if_neg h, mul_zero]; exact ENNReal.toReal_nonneg
+      · rw [ite_eq_left h, mul_one]
+      · rw [ite_eq_right h, mul_zero]; exact ENNReal.toReal_nonneg
   have hcher : ∑' e : ℕ × ℤ, (fpDist s e).toReal * (if m < 4 * e.1 then (1 : ℝ) else 0)
       ≤ Real.exp (-θ₀ * (m : ℝ) / 4)
         * ∑' e : ℕ × ℤ, (fpDist s e).toReal * Real.exp (θ₀ * (e.1 : ℝ)) := by
     rw [← tsum_mul_left]
     refine Summable.tsum_le_tsum (fun e => ?_) hLHSsum (hZsum.mul_left _)
     by_cases hcond : m < 4 * e.1
-    · rw [if_pos hcond, mul_one]
+    · rw [ite_eq_left hcond, mul_one]
       have h4 : (m : ℝ) < 4 * (e.1 : ℝ) := by exact_mod_cast hcond
       have hexp1 : (1 : ℝ) ≤ Real.exp (θ₀ * (e.1 : ℝ) - θ₀ * (m : ℝ) / 4) := by
         rw [← Real.exp_zero]; apply Real.exp_le_exp.mpr; nlinarith [hθ₀nn, h4]
@@ -1077,7 +1079,7 @@ theorem fpDist_fst_tail_le_at (A : ℝ) (hA : 0 < A) (δ : ℝ) (hδ : 0 < δ) :
         _ = Real.exp (-θ₀ * (m : ℝ) / 4) * ((fpDist s e).toReal * Real.exp (θ₀ * (e.1 : ℝ))) := by
             rw [show θ₀ * (e.1 : ℝ) - θ₀ * (m : ℝ) / 4
                   = θ₀ * (e.1 : ℝ) + (-θ₀ * (m : ℝ) / 4) by ring, Real.exp_add]; ring
-    · rw [if_neg hcond, mul_zero]
+    · rw [ite_eq_right hcond, mul_zero]
       exact mul_nonneg (Real.exp_pos _).le (mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le)
   -- final numeric: `B·exp(-θ₀m/8) ≤ δ·m^{-A}`
   have hAlog : A * Real.log m ≤ θ₀ * (m : ℝ) / 16 := by
@@ -1157,8 +1159,8 @@ theorem hold_fst_tail_le_at (A : ℝ) (hA : 0 < A) (δ : ℝ) (hδ : 0 < δ) :
       = (if m / 4 < k then (geomQuarter k).toReal else 0) := by
     intro k
     by_cases h : m < 4 * k
-    · rw [if_pos h, mul_one, if_pos (by omega)]
-    · rw [if_neg h, mul_zero, if_neg (by omega)]
+    · rw [ite_eq_left h, mul_one, ite_eq_left (by omega)]
+    · rw [ite_eq_right h, mul_zero, ite_eq_right (by omega)]
   have hred : ∑' d : ℕ × ℤ, (hold d).toReal * (if m < 4 * d.1 then (1 : ℝ) else 0)
       = (3 / 4 : ℝ) ^ (m / 4) := by
     rw [show (∑' d : ℕ × ℤ, (hold d).toReal * (if m < 4 * d.1 then (1 : ℝ) else 0))
@@ -1294,11 +1296,11 @@ theorem fpDist_edgeWeight_split {A : ℝ} (hA : 0 ≤ A) {m : ℕ} (hm : 2 ≤ m
       have hind : (if m < 2 * (e.1 + d.1) then (1 : ℝ) else 0)
           ≤ (if m < 4 * e.1 then (1 : ℝ) else 0) + (if m < 4 * d.1 then (1 : ℝ) else 0) := by
         by_cases h2 : m < 2 * (e.1 + d.1)
-        · rw [if_pos h2]
+        · rw [ite_eq_left h2]
           rcases (by omega : m < 4 * e.1 ∨ m < 4 * d.1) with h | h
-          · rw [if_pos h]; linarith [hind0 (m < 4 * d.1)]
-          · rw [if_pos h]; linarith [hind0 (m < 4 * e.1)]
-        · rw [if_neg h2]; linarith [hind0 (m < 4 * e.1), hind0 (m < 4 * d.1)]
+          · rw [ite_eq_left h]; linarith [hind0 (m < 4 * d.1)]
+          · rw [ite_eq_left h]; linarith [hind0 (m < 4 * e.1)]
+        · rw [ite_eq_right h2]; linarith [hind0 (m < 4 * e.1), hind0 (m < 4 * d.1)]
       have hhn : (0 : ℝ) ≤ (hold d).toReal := ENNReal.toReal_nonneg
       calc (hold d).toReal * ((max (m - e.1 - d.1) 1 : ℕ) : ℝ) ^ (-A)
           ≤ (hold d).toReal * ((m : ℝ) ^ (-A)

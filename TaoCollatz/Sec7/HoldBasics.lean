@@ -65,14 +65,14 @@ theorem tsum_iid_sum_mul {α : Type*} (p : PMF α) (f : α → ℝ≥0∞) :
             exact tsum_congr fun w => by rw [hcons, mul_add]
         _ = (∑' w : Fin n → α, (p.iid n) w * f a)
               + ∑' w : Fin n → α, (p.iid n) w * ∑ i, f (w i) :=
-            ENNReal.tsum_add
+            tsum_add
         _ = f a + n * ∑' x, p x * f x := by
             rw [ENNReal.tsum_mul_right, (p.iid n).tsum_coe, one_mul, IH]
     calc ∑' a, p a * ∑' w : Fin n → α, (p.iid n) w * ∑ i, f ((Fin.cons a w : Fin (n + 1) → α) i)
         = ∑' a, (p a * f a + p a * (n * ∑' x, p x * f x)) :=
           tsum_congr fun a => by rw [hinner, mul_add]
       _ = (∑' a, p a * f a) + ∑' a, p a * (n * ∑' x, p x * f x) :=
-          ENNReal.tsum_add
+          tsum_add
       _ = (∑' a, p a * f a) + n * ∑' x, p x * f x := by
           rw [ENNReal.tsum_mul_right, p.tsum_coe, one_mul]
       _ = (n + 1 : ℕ) * ∑' a, p a * f a := by push_cast; ring
@@ -104,7 +104,7 @@ theorem geomHalf_mean : ∑' a : ℕ, geomHalf a * (a : ℝ≥0∞) = 2 := by
     rw [geomHalf_toReal]
     rcases Nat.eq_zero_or_pos a with h0 | h1
     · simp [h0]
-    · rw [if_neg (by omega), mul_comm]
+    · rw [ite_eq_right (by omega), mul_comm]
   have h2 : ∑' a : ℕ, geomHalf a * ENNReal.ofReal (a : ℝ) = ENNReal.ofReal 2 :=
     tsum_mul_ofReal_eq geomHalf (fun a => (a : ℝ)) (fun a => Nat.cast_nonneg a)
       (by rw [show (fun a : ℕ => (geomHalf a).toReal * (a : ℝ))
@@ -132,7 +132,7 @@ theorem geomQuarter_mean : ∑' k : ℕ, geomQuarter k * (k : ℝ≥0∞) = 4 :=
     rw [geomQuarter_toReal]
     rcases Nat.eq_zero_or_pos k with h0 | h1
     · simp [h0]
-    · rw [if_neg (by omega)]
+    · rw [ite_eq_right (by omega)]
       obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
       simp only [Nat.add_sub_cancel]
       rw [pow_succ]
@@ -171,7 +171,7 @@ theorem geomQuarter_mean_sub_one :
         = (∑' k : ℕ, geomQuarter k * 1)
           + ∑' k : ℕ, geomQuarter k * ((k - 1 : ℕ) : ℝ≥0∞) := by rw [← h1]
       _ = ∑' k : ℕ, (geomQuarter k * 1 + geomQuarter k * ((k - 1 : ℕ) : ℝ≥0∞)) :=
-          ENNReal.tsum_add.symm
+          tsum_add.symm
       _ = ∑' k : ℕ, geomQuarter k * (k : ℝ≥0∞) := by
           refine tsum_congr fun k => ?_
           rcases Nat.eq_zero_or_pos k with h0 | h1
@@ -199,7 +199,7 @@ theorem pascalNe3_mean : ∑' b : ℕ, pascalNe3 b * (b : ℝ≥0∞) = 13 * 3�
   have hg3 : pascal 3 * ((3 : ℕ) : ℝ≥0∞) = 3 * 4⁻¹ := by
     rw [hp3, show ((3 : ℕ) : ℝ≥0∞) = 3 from by norm_num, mul_comm]
   have hsum0 :=
-    (ENNReal.tsum_eq_add_tsum_ite (f := fun b : ℕ => pascal b * (b : ℝ≥0∞)) 3).symm.trans
+    (tsum_eq_add_tsum_ite (f := fun b : ℕ => pascal b * (b : ℝ≥0∞)) 3).symm.trans
       pascal_mean
   have hsum : pascal 3 * ((3 : ℕ) : ℝ≥0∞)
       + ∑' b, (if b = 3 then 0 else pascal b * (b : ℝ≥0∞)) = 4 := by
@@ -222,25 +222,25 @@ theorem pascalNe3_mean : ∑' b : ℕ, pascalNe3 b * (b : ℝ≥0∞) = 13 * 3�
     intro b
     by_cases hb3 : b = 3
     · subst hb3
-      rw [show pascalNe3 3 = 0 from rfl, if_pos rfl]
+      rw [show pascalNe3 3 = 0 from rfl, ite_eq_left rfl]
       simp
-    · rw [if_neg hb3]
+    · rw [ite_eq_right hb3]
       by_cases hb2 : b < 2
       · have hp : pascal b = 0 := by
           rw [show pascal b = if b < 2 then 0 else ((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b from rfl,
-            if_pos hb2]
+            ite_eq_left hb2]
         have hpn : pascalNe3 b = 0 := by
           rw [show pascalNe3 b = if b < 2 ∨ b = 3 then 0
-            else (4 / 3) * (((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b) from rfl, if_pos (Or.inl hb2)]
+            else (4 / 3) * (((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b) from rfl, ite_eq_left (Or.inl hb2)]
         rw [hp, hpn]
         simp
       · have hp : pascal b = ((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b := by
           rw [show pascal b = if b < 2 then 0 else ((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b from rfl,
-            if_neg hb2]
+            ite_eq_right hb2]
         have hpn : pascalNe3 b = (4 * 3⁻¹) * (((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b) := by
           rw [show pascalNe3 b = if b < 2 ∨ b = 3 then 0
             else (4 / 3) * (((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b) from rfl,
-            if_neg (not_or.mpr ⟨hb2, hb3⟩), div_eq_mul_inv]
+            ite_eq_right (not_or.mpr ⟨hb2, hb3⟩), div_eq_mul_inv]
         rw [hp, hpn]
         ring
   rw [tsum_congr hfun, ENNReal.tsum_mul_left, hrest]
@@ -288,7 +288,7 @@ theorem hold_mean_snd_ennreal :
           tsum_congr fun v => by rw [hval, mul_add]
       _ = (∑' v : Fin (k - 1) → ℕ, (pascalNe3.iid (k - 1)) v * 3)
             + ∑' v : Fin (k - 1) → ℕ, (pascalNe3.iid (k - 1)) v * ∑ i, ((v i : ℝ≥0∞)) :=
-          ENNReal.tsum_add
+          tsum_add
       _ = 3 + ((k - 1 : ℕ) : ℝ≥0∞) * (13 * 3⁻¹) := by
           rw [ENNReal.tsum_mul_right, (pascalNe3.iid (k - 1)).tsum_coe, one_mul,
             tsum_iid_sum_mul pascalNe3 (fun a => (a : ℝ≥0∞)) (k - 1), pascalNe3_mean]
@@ -296,7 +296,7 @@ theorem hold_mean_snd_ennreal :
   calc ∑' k : ℕ, geomQuarter k * (3 + ((k - 1 : ℕ) : ℝ≥0∞) * (13 * 3⁻¹))
       = (∑' k : ℕ, geomQuarter k * 3)
           + ∑' k : ℕ, geomQuarter k * ((k - 1 : ℕ) : ℝ≥0∞) * (13 * 3⁻¹) := by
-        rw [← ENNReal.tsum_add]
+        rw [← tsum_add]
         exact tsum_congr fun k => by rw [mul_add, mul_assoc]
     _ = 3 + 3 * (13 * 3⁻¹) := by
         rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, geomQuarter.tsum_coe,
@@ -389,7 +389,7 @@ theorem hold_mem_support_two (b : ℕ) (hb2 : 2 ≤ b) (hb3 : b ≠ 3) :
       rw [PMF.mem_support_iff]
       rw [show pascalNe3 b = if b < 2 ∨ b = 3 then 0
         else (4 / 3) * (((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b) from rfl,
-        if_neg (not_or.mpr ⟨Nat.not_lt.mpr hb2, hb3⟩)]
+        ite_eq_right (not_or.mpr ⟨Nat.not_lt.mpr hb2, hb3⟩)]
       refine mul_ne_zero (by norm_num) (mul_ne_zero ?_ ?_)
       · exact_mod_cast Nat.cast_ne_zero.mpr (show b - 1 ≠ 0 by omega)
       · exact pow_ne_zero _ (by norm_num)

@@ -219,7 +219,8 @@ theorem zmod_three_factor {j : ℕ} (z : ZMod (3 ^ j)) (hz : z ≠ 0) :
     by_contra h
     have hjj' : j ≤ j' := Nat.le_of_not_gt h
     have hdvd : 3 ^ j ∣ z.val :=
-      (pow_dvd_pow 3 hjj').trans (pow_padicValNat_dvd (p := 3) (n := z.val))
+      (pow_dvd_pow 3 hjj').trans (by rw [Nat.padicValNat_def]; exact pow_multiplicity_dvd 3 z.val :
+        3 ^ padicValNat 3 z.val ∣ z.val)
     have hle := Nat.le_of_dvd (Nat.pos_of_ne_zero hzval) hdvd
     exact (not_le_of_gt z.val_lt) hle
   have hjq : j' + q = j := by dsimp [q]; omega
@@ -227,7 +228,8 @@ theorem zmod_three_factor {j : ℕ} (z : ZMod (3 ^ j)) (hz : z ≠ 0) :
   have hqj : q ≤ j := by omega
   have hfactor : z = (3 : ZMod (3 ^ j)) ^ j' * η := by
     rw [← ZMod.natCast_zmod_val z]
-    have hnat : 3 ^ j' * a = z.val := Nat.pow_padicValNat_mul_divMaxPow 3 z.val
+    have hnat : 3 ^ j' * a = z.val := (by rw [Nat.padicValNat_def]; exact Nat.pow_multiplicity_mul_divMaxPow 3 z.val :
+      3 ^ padicValNat 3 z.val * Nat.divMaxPow z.val 3 = z.val)
     calc
       (z.val : ZMod (3 ^ j)) = ((3 ^ j' * a : ℕ) : ZMod (3 ^ j)) :=
         congrArg (fun t : ℕ => (t : ZMod (3 ^ j))) hnat.symm
@@ -297,7 +299,8 @@ theorem head_uniform_highFreq_of_margin_at (B : ℝ) (hB : 0 < B) :
     by_contra h
     apply hnotdvd
     exact (pow_dvd_pow 3 (Nat.le_of_not_gt h)).trans
-      (pow_padicValNat_dvd (p := 3) (n := ξ.val))
+      (by rw [Nat.padicValNat_def]; exact pow_multiplicity_dvd 3 ξ.val :
+        3 ^ padicValNat 3 ξ.val ∣ ξ.val)
   have hj'j : j' ≤ j := by omega
   have hjq : j' + q = j := by omega
   have hq₀q : q₀ ≤ q := by omega
@@ -308,7 +311,8 @@ theorem head_uniform_highFreq_of_margin_at (B : ℝ) (hB : 0 < B) :
       ZMod.castHom (pow_dvd_pow 3 (Nat.le_add_right j p)) (ZMod (3 ^ j)) ξ =
         (3 : ZMod (3 ^ j)) ^ j' * (a : ZMod (3 ^ j)) := by
     rw [ZMod.castHom_apply, ZMod.cast_eq_val]
-    have hnat : 3 ^ j' * a = ξ.val := Nat.pow_padicValNat_mul_divMaxPow 3 ξ.val
+    have hnat : 3 ^ j' * a = ξ.val := (by rw [Nat.padicValNat_def]; exact Nat.pow_multiplicity_mul_divMaxPow 3 ξ.val :
+      3 ^ padicValNat 3 ξ.val * Nat.divMaxPow ξ.val 3 = ξ.val)
     calc
       (ξ.val : ZMod (3 ^ j)) = ((3 ^ j' * a : ℕ) : ZMod (3 ^ j)) :=
         congrArg (fun t : ℕ => (t : ZMod (3 ^ j))) hnat.symm

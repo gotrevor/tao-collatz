@@ -504,10 +504,10 @@ theorem coset_char_sum (m n : ℕ) (hmn : m ≤ n) (ξ Y : ZMod (3 ^ n)) :
   rw [Finset.sum_congr rfl (fun t _ => hsplit t), ← Finset.mul_sum,
     geom_sum_root_of_pow_eq_one r hrK]
   by_cases h : ξ ∈ lowFreq m n
-  · rw [if_pos h, if_pos (hlow_iff.mp h)]
+  · rw [ite_eq_left h, ite_eq_left (hlow_iff.mp h)]
     push_cast
     ring
-  · rw [if_neg h, if_neg (fun hr1 => h (hlow_iff.mpr hr1)), mul_zero, zero_mul]
+  · rw [ite_eq_right h, ite_eq_right (fun hr1 => h (hlow_iff.mpr hr1)), mul_zero, zero_mul]
 
 /-- **The conditional average is the low-frequency projection**: substituting Fourier inversion
 into the fiber average and applying `coset_char_sum` collapses it to the low-frequency inverse DFT
@@ -1167,18 +1167,18 @@ theorem cond_char_factor {j p : ℕ} (ξ : ZMod (3 ^ (j + p))) (l : ℕ) :
   have hgb : ∀ vt, ‖g vt‖ ≤ 1 := fun vt => by
     simp only [hg]
     by_cases h : pre vt p = l
-    · rw [if_pos h, mul_one]; exact le_of_eq (norm_stdAddChar _)
-    · rw [if_neg h, mul_zero, norm_zero]; exact zero_le_one
+    · rw [ite_eq_left h, mul_one]; exact le_of_eq (norm_stdAddChar _)
+    · rw [ite_eq_right h, mul_zero, norm_zero]; exact zero_le_one
   rw [← PMF.cexpect_iid_append geomHalf j p f g hfb hgb]
   refine congrArg (PMF.cexpect (geomHalf.iid (j + p))) ?_
   funext a
   simp only [hf, hg]
   by_cases h : pre (fun i => a (Fin.natAdd j i)) p = l
   · -- on the event: the split character factors and the frozen tail-valuation `l` matches
-    rw [char_offset_split a ξ, pre_castAdd a (le_refl j), h, if_pos rfl]
+    rw [char_offset_split a ξ, pre_castAdd a (le_refl j), h, ite_eq_left rfl]
     ring
   · -- off the event: both sides vanish through the indicator
-    simp only [if_neg h, mul_zero]
+    simp only [ite_eq_right h, mul_zero]
 
 /-- **DFT of a conditioned pushforward density** (general engine, C10 brick b). For any PMF `P`
 on `Fin n → ℕ`, any random variable `X` into `ZMod (3ⁿ)`, and any event `w`, the DFT of the density
@@ -1206,8 +1206,8 @@ theorem dft_cond_density {ι : Type*} {n : ℕ} (P : PMF ι) (X : ι → ZMod (3
       abs_of_nonneg ENNReal.toReal_nonneg]
     have hle : ‖((if X a = Y ∧ w a then (1 : ℝ) else 0 : ℝ) : ℂ)‖ ≤ 1 := by
       rw [Complex.norm_real, Real.norm_eq_abs]; by_cases h : X a = Y ∧ w a
-      · rw [if_pos h]; simp
-      · rw [if_neg h]; simp
+      · rw [ite_eq_left h]; simp
+      · rw [ite_eq_right h]; simp
     calc (P a).toReal * ‖((if X a = Y ∧ w a then (1 : ℝ) else 0 : ℝ) : ℂ)‖
         ≤ (P a).toReal * 1 := mul_le_mul_of_nonneg_left hle ENNReal.toReal_nonneg
       _ = (P a).toReal := mul_one _
@@ -1221,7 +1221,7 @@ theorem dft_cond_density {ι : Type*} {n : ℕ} (P : PMF ι) (X : ι → ZMod (3
         Complex.ofReal_zero, mul_ite, mul_one, mul_zero]
       rw [Finset.sum_ite_eq Finset.univ (X a) (fun Y => ZMod.stdAddChar (-(Y * ξ)))]
       simp
-    · simp only [h, and_false, if_false, Complex.ofReal_zero, mul_zero, Finset.sum_const_zero]
+    · simp only [h, and_false, ite_false, Complex.ofReal_zero, mul_zero, Finset.sum_const_zero]
   -- push the ofReal through the inner tsum, pull the (Y-constant) character into it
   have hterm : ∀ Y : ZMod (3 ^ n),
       ZMod.stdAddChar (-(Y * ξ)) * ((∑' a, (P a).toReal
@@ -1269,7 +1269,7 @@ level `j + p`. This is `∑_l g_{n,k,l} = (marginal density)` — the identity o
 telescope of `fine_scale_mixing` will rest (the partition `⨆_l {pre(tail) = l}` of the sample
 space is exhaustive, so conditioning on it loses no mass). Proof: `syracZ = (iid).map offset`
 (`syracZ_eq_rev_fnat`), lift both sides to `ENNReal`, Tonelli-swap `∑_l` inside the `iid`-tsum
-(`ENNReal.tsum_comm`), and collapse `∑_l 1_{pre(tail)=l} = 1` (single point). -/
+(`tsum_comm`), and collapse `∑_l 1_{pre(tail)=l} = 1` (single point). -/
 theorem syracZ_eq_tsum_condDens (j p : ℕ) (Y : ZMod (3 ^ (j + p))) :
     ((syracZ (j + p)) Y).toReal = ∑' l : ℕ, condDens j p l Y := by
   classical
@@ -1299,7 +1299,7 @@ theorem syracZ_eq_tsum_condDens (j p : ℕ) (Y : ZMod (3 ^ (j + p))) :
     intro l
     refine ne_top_of_le_ne_top (b := ∑' a, (geomHalf.iid (j + p)) a)
       (by rw [(geomHalf.iid (j + p)).tsum_coe]; exact ENNReal.one_ne_top) ?_
-    refine ENNReal.tsum_le_tsum (fun a => ?_)
+    refine tsum_le_tsum (fun a => ?_)
     exact le_trans (mul_le_mul_right (by split <;> simp) _) (le_of_eq (mul_one _))
   -- collapse the `l`-sum of the tail-valuation indicator to the pure offset indicator
   have hcollapse : ∀ a : Fin (j + p) → ℕ,
@@ -1309,15 +1309,15 @@ theorem syracZ_eq_tsum_condDens (j p : ℕ) (Y : ZMod (3 ^ (j + p))) :
             then (1 : ENNReal) else 0) := by
     intro a
     by_cases h : (fnat (j + p) a : ZMod (3 ^ (j + p))) * (2 : ZMod (3 ^ (j + p)))⁻¹ ^ pre a (j + p) = Y
-    · simp only [h, true_and, if_true]
+    · simp only [h, true_and, ite_true]
       rw [tsum_eq_single (pre (fun i => a (Fin.natAdd j i)) p) (fun l' hl' => by
-        rw [if_neg]; exact fun hc => hl' hc.symm)]
+        rw [ite_eq_right]; exact fun hc => hl' hc.symm)]
       simp
-    · simp only [h, false_and, if_false, tsum_zero]
+    · simp only [h, false_and, ite_false, tsum_zero]
   -- assemble: rewrite RHS via `hcond`, pull `toReal` outside, swap sums, collapse, match syracZ
   rw [tsum_congr hcond, ← ENNReal.tsum_toReal_eq hFne]
   congr 1
-  rw [syracZ_eq_rev_fnat, PMF.map_apply, ENNReal.tsum_comm]
+  rw [syracZ_eq_rev_fnat, PMF.map_apply, tsum_comm]
   refine tsum_congr (fun a => ?_)
   rw [ENNReal.tsum_mul_left, hcollapse a]
   split_ifs with h1 h2 h2
@@ -1415,7 +1415,7 @@ theorem tailDens_sum_le_one (j p l : ℕ) : ∑ Y, tailDens j p l Y ≤ 1 := by
         = (if pre vt p = l then (1 : ℝ) else 0) := by
     intro vt
     by_cases h : pre vt p = l
-    · simp only [h, and_true, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+    · simp only [h, and_true, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     · simp [h]
   calc ∑ Y, tailDens j p l Y
       = ∑' vt : Fin p → ℕ, ((geomHalf.iid p) vt).toReal
@@ -1445,7 +1445,7 @@ theorem tailDens_sum_le_one (j p l : ℕ) : ∑ Y, tailDens j p l Y ≤ 1 := by
 /-- `pre vt p` over the full index range is the plain coordinate sum `∑ i, vt i`. -/
 theorem pre_self_eq_sum_univ {p : ℕ} (vt : Fin p → ℕ) : pre vt p = ∑ i, vt i := by
   rw [pre, ← Fin.sum_univ_eq_sum_range (fun i => if h : i < p then vt ⟨i, h⟩ else 0) p]
-  exact Finset.sum_congr rfl fun i _ => by rw [dif_pos i.isLt]
+  exact Finset.sum_congr rfl fun i _ => by rw [dite_eq_left i.isLt]
 
 /-- **The windowed tail sub-density** (C10, obligation 3): `tailDens` carrying an additional
 tail-measurable conditioning event `W` — the sub-Gaussian window (6.12) + the tight `Bₖ` budget,
@@ -1472,7 +1472,7 @@ theorem geomHalf_iid_pos_coords {p : ℕ} {vt : Fin p → ℕ}
   rw [geomHalf.mem_support_iff, geomHalf_apply] at hi
   by_contra hcon
   have h0 : vt i = 0 := by omega
-  rw [if_pos h0] at hi
+  rw [ite_eq_left h0] at hi
   exact hi rfl
 
 /-- The `iid geomHalf` mass of a positive tuple is exactly `2^{-(total valuation)}`. -/
@@ -1480,7 +1480,7 @@ theorem geomHalf_iid_apply_pos {p : ℕ} (vt : Fin p → ℕ) (hpos : ∀ i, 1 �
     (geomHalf.iid p) vt = (2 : ENNReal)⁻¹ ^ pre vt p := by
   rw [PMF.iid_apply_eq_prod,
     Finset.prod_congr rfl (fun i _ => by
-      rw [geomHalf_apply, if_neg (by have := hpos i; omega)]),
+      rw [geomHalf_apply, ite_eq_right (by have := hpos i; omega)]),
     Finset.prod_pow_eq_pow_sum, pre_self_eq_sum_univ]
 
 /-- **The tail Rényi count reduces to the single-point mass bound** (C10, obligation 3 skeleton).
@@ -1531,8 +1531,8 @@ theorem tailDensW_sum_le_one (j p l : ℕ) (W : (Fin p → ℕ) → Prop) [Decid
         = (if pre vt p = l ∧ W vt then (1 : ℝ) else 0) := by
     intro vt
     by_cases h : pre vt p = l ∧ W vt
-    · simp only [h, and_true, Finset.sum_ite_eq, Finset.mem_univ, if_true]
-    · simp only [h, and_false, if_false, Finset.sum_const_zero]
+    · simp only [h, and_true, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    · simp only [h, and_false, ite_false, Finset.sum_const_zero]
   calc ∑ Y, tailDensW j p l W Y
       = ∑' vt : Fin p → ℕ, ((geomHalf.iid p) vt).toReal
           * ∑ Y : ZMod (3 ^ (j + p)),
@@ -1830,7 +1830,7 @@ theorem tailDensW_le_single_mass (j p l : ℕ) (W : (Fin p → ℕ) → Prop) [D
               (hwin vt (geomHalf_iid_pos_coords hz) hind.2.1 hind.2.2)
               (hwin vt₀ hpos₀ hl₀ hW₀)
               (by rw [hind.1, hoff₀])) hne
-      · rw [if_neg hind, mul_zero]
+      · rw [ite_eq_right hind, mul_zero]
     calc tailDensW j p l W Y
         = ((geomHalf.iid p) vt₀).toReal
           * (if (fnat p vt₀ : ZMod (3 ^ (j + p))) * (2 : ZMod (3 ^ (j + p)))⁻¹ ^ pre vt₀ p = Y
@@ -1838,7 +1838,7 @@ theorem tailDensW_le_single_mass (j p l : ℕ) (W : (Fin p → ℕ) → Prop) [D
           simp only [tailDensW]
           exact tsum_eq_single vt₀ hsingle
       _ = ((2 : ENNReal)⁻¹ ^ l).toReal := by
-          rw [if_pos ⟨hoff₀, hl₀, hW₀⟩, mul_one, geomHalf_iid_apply_pos vt₀ hpos₀, hl₀]
+          rw [ite_eq_left ⟨hoff₀, hl₀, hW₀⟩, mul_one, geomHalf_iid_apply_pos vt₀ hpos₀, hl₀]
       _ ≤ (2 : ℝ)⁻¹ ^ l := by
           rw [ENNReal.toReal_pow, ENNReal.toReal_inv]
           norm_num
@@ -1852,7 +1852,7 @@ theorem tailDensW_le_single_mass (j p l : ℕ) (W : (Fin p → ℕ) → Prop) [D
       · by_cases hz : (geomHalf.iid p) vt = 0
         · rw [hz]; simp
         · exact absurd ⟨vt, geomHalf_iid_pos_coords hz, hind.1, hind.2.1, hind.2.2⟩ hex
-      · rw [if_neg hind, mul_zero]
+      · rw [ite_eq_right hind, mul_zero]
     have hzero : tailDensW j p l W Y = 0 := by
       simp only [tailDensW]
       exact (tsum_congr hall).trans tsum_zero
@@ -1870,8 +1870,8 @@ theorem tail_indicator_factor_norm_le {j p : ℕ} (ξ : ZMod (3 ^ (j + p))) (l :
   have : NeZero (3 ^ (j + p)) := ⟨pow_ne_zero _ (by norm_num)⟩
   refine cexpect_norm_le _ _ (fun vt => ?_)
   by_cases h : pre vt p = l
-  · rw [if_pos h, mul_one]; exact le_of_eq (norm_stdAddChar _)
-  · rw [if_neg h, mul_zero, norm_zero]; exact zero_le_one
+  · rw [ite_eq_left h, mul_one]; exact le_of_eq (norm_stdAddChar _)
+  · rw [ite_eq_right h, mul_zero, norm_zero]; exact zero_le_one
 
 /-- **Brick (b), the per-frequency DFT decay of the conditioned density** (C10). For a high
 frequency `ξ` (level `(j'+q)+p`) whose reduced frequency factors as `3ʲ'·η` (encoded by `hfreq`) with
@@ -2051,16 +2051,16 @@ theorem cond_char_factorW {j p : ℕ} (ξ : ZMod (3 ^ (j + p))) (l : ℕ)
   have hgb : ∀ vt, ‖g vt‖ ≤ 1 := fun vt => by
     simp only [hg]
     by_cases h : pre vt p = l ∧ W vt
-    · rw [if_pos h, mul_one]; exact le_of_eq (norm_stdAddChar _)
-    · rw [if_neg h, mul_zero, norm_zero]; exact zero_le_one
+    · rw [ite_eq_left h, mul_one]; exact le_of_eq (norm_stdAddChar _)
+    · rw [ite_eq_right h, mul_zero, norm_zero]; exact zero_le_one
   rw [← PMF.cexpect_iid_append geomHalf j p f g hfb hgb]
   refine congrArg (PMF.cexpect (geomHalf.iid (j + p))) ?_
   funext a
   simp only [hf, hg]
   by_cases h : pre (fun i => a (Fin.natAdd j i)) p = l ∧ W (fun i => a (Fin.natAdd j i))
-  · simp only [if_pos h, mul_one]
+  · simp only [ite_eq_left h, mul_one]
     rw [char_offset_split a ξ, pre_castAdd a (le_refl j), h.1]
-  · simp only [if_neg h, mul_zero]
+  · simp only [ite_eq_right h, mul_zero]
 
 /-- The windowed tail factor is the DFT of the windowed tail sub-density `tailDensW`
 (general `dft_cond_density` at `w = {pre = l ∧ W}`). -/
@@ -2325,7 +2325,7 @@ theorem osc_castedTerm (n m k l : ℕ) (hmn : m ≤ n) (hkn : k < n) (C T : ℝ)
       = osc m (n - 1 - k + (k + 1)) (m_le_cut n m hmn k)
           (condDensW (n - 1 - k) (k + 1) l (condWindowB (n - 1 - k) (k + 1) C l T)) := by
   unfold castedTerm
-  rw [dif_pos hkn]
+  rw [dite_eq_left hkn]
   exact osc_cast' (cutEq hkn) (m_le_cut n m hmn k) hmn _
 
 /-- **The §6 main conditioned density at level `n`** (Tao (6.9), summed over the stopping

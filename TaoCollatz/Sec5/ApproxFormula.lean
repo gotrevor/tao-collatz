@@ -499,7 +499,7 @@ theorem pre_eq_fin_sum_castLE' {n : ℕ} (a : Fin n → ℕ) {r : ℕ} (h : r �
     pre a r = ∑ i : Fin r, a (Fin.castLE h i) := by
   rw [pre, ← Fin.sum_univ_eq_sum_range (fun i => if hh : i < n then a ⟨i, hh⟩ else 0) r]
   refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [dif_pos (lt_of_lt_of_le i.isLt h)]
+  rw [dite_eq_left (lt_of_lt_of_le i.isLt h)]
   rfl
 
 /-- Inline copy of `iidMap_pre` (Sec6): under `geomHalf.iid n`, the prefix sum `pre a r` is
@@ -1316,11 +1316,11 @@ theorem logUnifOdd_expect_indicator_eq {lo hi : ℝ} (h : (logWindow lo hi).None
   -- reduce the `tsum` to the finite window
   unfold PMF.expect
   rw [tsum_eq_sum (s := logWindow lo hi) (fun N hN => by
-    rw [logUnifOdd_apply_of_nonempty h, if_neg hN, ENNReal.toReal_zero, zero_mul])]
+    rw [logUnifOdd_apply_of_nonempty h, ite_eq_right hN, ENNReal.toReal_zero, zero_mul])]
   rw [Finset.sum_div, Finset.sum_filter]
   refine Finset.sum_congr rfl fun N hN => ?_
   have hPN : ((logUnifOdd lo hi) N).toReal = (N : ℝ)⁻¹ / windowMass lo hi := by
-    rw [logUnifOdd_apply_of_nonempty h, if_pos hN, ENNReal.toReal_div, ENNReal.toReal_inv,
+    rw [logUnifOdd_apply_of_nonempty h, ite_eq_left hN, ENNReal.toReal_div, ENNReal.toReal_inv,
       ENNReal.toReal_natCast, hD]
   rw [hPN, Set.indicator_apply]
   by_cases hS : N ∈ S <;> simp [hS]
@@ -2459,7 +2459,7 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
     exact hN (logUnifOdd_support_le hy1 (hne : N ∈ P.support)).1
   -- any `P`-dominated nonneg sum is `≤ 1` (instance-agnostic in the summand shape).
   have hmass_le : ∀ g : ℕ → ℝ≥0∞, (∀ N, g N ≤ P N) → (∑' N, g N) ≤ 1 :=
-    fun g hg => le_trans (ENNReal.tsum_le_tsum hg) (le_of_eq P.tsum_coe)
+    fun g hg => le_trans (tsum_le_tsum hg) (le_of_eq P.tsum_coe)
   -- The (5.18)/(5.19) forcing: any good `ā`, odd `M`, with the exact affine relation IS the diagonal.
   have hforce : ∀ (N : ℕ), N % 2 = 1 → ∀ (ā : Fin k → ℕ) (M : ℕ),
       goodTuple x k ā → Eprime x E M →
@@ -2489,14 +2489,14 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
             (∑' M : ℕ, if goodTuple x k ā ∧ Eprime x E M
                 ∧ 3 ^ k * N + fnat k ā = M * 2 ^ pre ā k then P N else 0) = 0 := by
           intro ā hā
-          refine ENNReal.tsum_eq_zero.mpr fun M => if_neg ?_
+          refine tsum_eq_zero_iff.mpr fun M => ite_eq_right ?_
           rintro ⟨hg, hE', haff⟩
           exact hā (hforce N hodd ā M hg hE' haff).1
         have hMzero : ∀ M : ℕ, M ≠ syr^[k] N →
             (if goodTuple x k (valVec N k) ∧ Eprime x E M
                 ∧ 3 ^ k * N + fnat k (valVec N k) = M * 2 ^ pre (valVec N k) k then P N else 0) = 0 := by
           intro M hM
-          refine if_neg ?_
+          refine ite_eq_right ?_
           rintro ⟨hg, hE', haff⟩
           exact hM (hforce N hodd (valVec N k) M hg hE' haff).2
         have hcond : goodTuple x k (valVec N k) ∧ Eprime x E (syr^[k] N) ∧
@@ -2504,10 +2504,10 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
           ⟨hNS.1, hNS.2, by
             rw [Nat.mul_comm (syr^[k] N) (2 ^ pre (valVec N k) k)]
             exact (syr_iterate_key N k hodd).symm⟩
-        rw [if_pos hNS, tsum_eq_single (valVec N k) hazero,
-          tsum_eq_single (syr^[k] N) hMzero, if_pos hcond]
-      · rw [if_neg hNS]
-        refine ENNReal.tsum_eq_zero.mpr fun ā => ENNReal.tsum_eq_zero.mpr fun M => if_neg ?_
+        rw [ite_eq_left hNS, tsum_eq_single (valVec N k) hazero,
+          tsum_eq_single (syr^[k] N) hMzero, ite_eq_left hcond]
+      · rw [ite_eq_right hNS]
+        refine tsum_eq_zero_iff.mpr fun ā => tsum_eq_zero_iff.mpr fun M => ite_eq_right ?_
         rintro ⟨hg, hE', haff⟩
         obtain ⟨hāeq, hMeq⟩ := hforce N hodd ā M hg hE' haff
         subst hāeq; subst hMeq
@@ -2521,9 +2521,9 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
           ∧ 3 ^ k * N + fnat k ā = M * 2 ^ pre ā k then P N else 0) := by
     intro ā M
     by_cases hC : goodTuple x k ā ∧ Eprime x E M
-    · rw [if_pos hC]; exact tsum_congr fun N => by simp only [hC, true_and]
-    · rw [if_neg hC]
-      exact (ENNReal.tsum_eq_zero.mpr fun N => if_neg fun ⟨hg, hE', _⟩ => hC ⟨hg, hE'⟩).symm
+    · rw [ite_eq_left hC]; exact tsum_congr fun N => by simp only [hC, true_and]
+    · rw [ite_eq_right hC]
+      exact (tsum_eq_zero_iff.mpr fun N => ite_eq_right fun ⟨hg, hE', _⟩ => hC ⟨hg, hE'⟩).symm
   -- The ℝ≥0∞ core identity.
   have hcore : (∑' (ā : Fin k → ℕ), ∑' (M : ℕ),
         (if goodTuple x k ā ∧ Eprime x E M then
@@ -2536,8 +2536,8 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
         = ∑' (ā : Fin k → ℕ), ∑' N, ∑' (M : ℕ),
           (if goodTuple x k ā ∧ Eprime x E M
               ∧ 3 ^ k * N + fnat k ā = M * 2 ^ pre ā k then P N else 0)
-        from tsum_congr fun ā => ENNReal.tsum_comm]
-    rw [ENNReal.tsum_comm]
+        from tsum_congr fun ā => tsum_comm]
+    rw [tsum_comm]
     exact tsum_congr fun N => hperN N
   -- finiteness for the `.toReal` pulls
   have hFfin : ∀ (ā : Fin k → ℕ) (M : ℕ),
@@ -2556,7 +2556,8 @@ theorem approxMainTerm_eq_steppedMid (x : ℝ) (E : Set ℕ) (y : ℝ)
               (∑' N, if 3 ^ k * N + fnat k ā = M * 2 ^ pre ā k then P N else 0) else 0)
           ≤ ∑' (ā' : Fin k → ℕ), ∑' (M : ℕ), if goodTuple x k ā' ∧ Eprime x E M then
               (∑' N, if 3 ^ k * N + fnat k ā' = M * 2 ^ pre ā' k then P N else 0) else 0 :=
-            ENNReal.le_tsum ā
+            le_tsum (fun ā' : Fin k → ℕ => ∑' (M : ℕ), if goodTuple x k ā' ∧ Eprime x E M then
+              (∑' N, if 3 ^ k * N + fnat k ā' = M * 2 ^ pre ā' k then P N else 0) else 0) ā
       _ = ∑' N, (if N ∈ S then P N else 0) := hcore
       _ ≤ 1 := hmass_le _ fun N => by split <;> first | exact le_rfl | exact zero_le
   -- local `expect → sum` over the concrete `S` (so the `N ∈ S` decidability instance matches `hcore`).
@@ -3651,7 +3652,7 @@ theorem steppedMid_le_firstPassMid_add_atCX :
               refine Finset.sum_le_sum (fun n _ => ?_)
               by_cases hNn : N ∈ {N | ¬ goodTuple x (nZero x) (valVec N (nZero x)) ∧
                   passTime ⌊x⌋₊ N = n}
-              · rw [Set.indicator_of_mem hNn, Pi.one_apply, if_pos hNn.2.symm]
+              · rw [Set.indicator_of_mem hNn, Pi.one_apply, ite_eq_left hNn.2.symm]
               · rw [Set.indicator_of_notMem hNn]; split <;> norm_num
           _ ≤ 1 := by
               rw [Finset.sum_ite_eq' (Iy x y) (passTime ⌊x⌋₊ N) (fun _ => (1 : ℝ))]
@@ -3659,7 +3660,8 @@ theorem steppedMid_le_firstPassMid_add_atCX :
       · rw [Set.indicator_of_notMem (show N ∉ {N | ¬ goodTuple x (nZero x) (valVec N (nZero x))}
           from by simpa using hNG)]
         refine le_of_eq (Finset.sum_eq_zero (fun n _ => ?_))
-        rw [Set.indicator_of_notMem (fun hmem => hNG hmem.1)]
+        rw [Set.indicator_of_notMem (show N ∉ {N | ¬ goodTuple x (nZero x) (valVec N (nZero x)) ∧
+          passTime ⌊x⌋₊ N = n} from fun hmem => hNG hmem.1)]
     exact sum_expect_le_of_indicator_ge P (Iy x y)
       (fun n => {N | ¬ goodTuple x (nZero x) (valVec N (nZero x)) ∧ passTime ⌊x⌋₊ N = n})
       {N | ¬ goodTuple x (nZero x) (valVec N (nZero x))} hptwise

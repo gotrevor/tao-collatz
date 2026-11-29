@@ -278,12 +278,12 @@ theorem cexpect_map {α β : Type*} (p : PMF α) (f : α → β) (g : β → ℂ
         refine (Summable.tsum_comm' hF (fun b => ?_) (fun a => ?_)).symm
         · exact (Complex.ofRealCLM.summable (hsIte b)).mul_right (g b)
         · refine summable_of_ne_finset_zero (s := {f a}) (fun b hb => ?_)
-          rw [if_neg (by simpa using hb), Complex.ofReal_zero, zero_mul]
+          rw [ite_eq_right (by simpa using hb), Complex.ofReal_zero, zero_mul]
     _ = ∑' a, ((p a).toReal : ℂ) * g (f a) := by
         refine tsum_congr fun a => ?_
         rw [tsum_eq_single (f a) (fun b hb => ?_)]
-        · rw [if_pos rfl]
-        · rw [if_neg hb, Complex.ofReal_zero, zero_mul]
+        · rw [ite_eq_left rfl]
+        · rw [ite_eq_right hb, Complex.ofReal_zero, zero_mul]
 
 /-! #### `cexpect` calculus for the pair-peeling induction -/
 
@@ -474,12 +474,12 @@ theorem tsum_geom_pair (G : ℕ → ℕ → ℂ) (hG : ∀ b a, ‖G b a‖ ≤ 
     intro q
     rw [hF, hf₁]
     dsimp only
-    rw [if_pos (Nat.le_add_left _ _), Nat.add_sub_cancel]
+    rw [ite_eq_left (Nat.le_add_left _ _), Nat.add_sub_cancel]
   have hsupp : ∀ x : ℕ × ℕ, x ∉ Set.range (fun q : ℕ × ℕ => (q.1 + q.2, q.2)) → F x = 0 := by
     intro x hx
     rw [hF]
     dsimp only
-    rw [if_neg]
+    rw [ite_eq_right]
     intro hle
     exact hx ⟨(x.1 - x.2, x.2), by
       rw [Prod.ext_iff]
@@ -500,7 +500,7 @@ theorem tsum_geom_pair (G : ℕ → ℕ → ℂ) (hG : ∀ b a, ‖G b a‖ ≤ 
     refine summable_of_ne_finset_zero (s := Finset.range (b + 1)) (fun a ha => ?_)
     rw [hF]
     dsimp only
-    rw [if_neg (by simp at ha; omega)]
+    rw [ite_eq_right (by simp at ha; omega)]
   -- assemble
   calc ∑' a₀ : ℕ, ((geomHalf a₀).toReal : ℂ)
         * ∑' a₁ : ℕ, ((geomHalf a₁).toReal : ℂ) * G (a₀ + a₁) a₁
@@ -521,8 +521,8 @@ theorem tsum_geom_pair (G : ℕ → ℕ → ℂ) (hG : ∀ b a, ‖G b a‖ ≤ 
           rw [hF]
           dsimp only
           rcases Nat.lt_or_ge b a with hab | hab
-          · rw [if_neg (by omega)]
-          · rw [if_pos hab]
+          · rw [ite_eq_right (by omega)]
+          · rw [ite_eq_left hab]
             simp only [Finset.mem_Icc, not_and_or, not_le] at ha
             rcases ha with h1 | h2
             · have ha0 : a = 0 := by omega
@@ -537,7 +537,7 @@ theorem tsum_geom_pair (G : ℕ → ℕ → ℂ) (hG : ∀ b a, ‖G b a‖ ≤ 
           have hIcc : Finset.Icc 1 (b - 1) = (∅ : Finset ℕ) := by
             rw [Finset.Icc_eq_empty_iff]
             omega
-          rw [hIcc, Finset.sum_empty, Finset.sum_empty, pascal_toReal, if_pos hb]
+          rw [hIcc, Finset.sum_empty, Finset.sum_empty, pascal_toReal, ite_eq_left hb]
           norm_num
         · -- b ≥ 2: uniform weight 2⁻ᵇ per pair
           have hterm : ∀ a ∈ Finset.Icc 1 (b - 1),
@@ -546,15 +546,15 @@ theorem tsum_geom_pair (G : ℕ → ℕ → ℂ) (hG : ∀ b a, ‖G b a‖ ≤ 
             simp only [Finset.mem_Icc] at ha
             rw [hF]
             dsimp only
-            rw [if_pos (by omega), geomHalf_toReal, geomHalf_toReal,
-              if_neg (by omega), if_neg (by omega)]
+            rw [ite_eq_left (by omega), geomHalf_toReal, geomHalf_toReal,
+              ite_eq_right (by omega), ite_eq_right (by omega)]
             push_cast
             have hpow : (2⁻¹ : ℂ) ^ (b - a) * (2⁻¹ : ℂ) ^ a = (2⁻¹ : ℂ) ^ b := by
               rw [← pow_add]
               congr 1
               omega
             rw [← hpow]
-          rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, pascal_toReal, if_neg (by omega)]
+          rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, pascal_toReal, ite_eq_right (by omega)]
           have hne : ((b - 1 : ℕ) : ℂ) ≠ 0 := by
             rw [Nat.cast_ne_zero]
             omega
@@ -744,7 +744,7 @@ theorem cexpect_pairing_gen (n ξ : ℕ) :
               exact tsum_congr fun a₀ => by rw [hinner a₀]
           _ = ∑' b : ℕ, ((pascal b).toReal : ℂ)
                 * (((b : ℂ) - 1)⁻¹ * ∑ a ∈ Finset.Icc 1 (b - 1), H b a * T b) :=
-              tsum_geom_pair _ hHG
+              tsum_geom_pair (fun b a => H b a * T b) hHG
       rw [hpeel]
       -- the finite sum is fCond times the tail
       have hsum_fCond : ∀ b : ℕ,
@@ -768,7 +768,7 @@ theorem cexpect_pairing_gen (n ξ : ℕ) :
           ≤ 1 :=
         fun b => expect_le_one _ _
           (fun c => Finset.prod_nonneg fun j _ => norm_nonneg _)
-          (fun c => Finset.prod_le_one (fun j _ => norm_nonneg _)
+          (fun c => Finset.prod_le_one₀ (fun j _ => norm_nonneg _)
             (fun j _ => fCond_norm_le_one _ _ _ _))
       -- summability bookkeeping
       have hΦnorm : ∀ b : ℕ, ‖((pascal b).toReal : ℂ)
@@ -826,7 +826,7 @@ theorem cexpect_pairing_gen (n ξ : ℕ) :
         rw [Fin.prod_univ_succ]
         simp only [Fin.val_zero, Fin.cons_zero, Fin.val_succ, Fin.cons_succ, pre_cons,
           pre_zero, add_zero]
-        congr 1
+        refine congrArg₂ (· * ·) rfl ?_
         refine Finset.prod_congr rfl fun j _ => ?_
         rw [show k + ((j : ℕ) + 1) = (k + 1) + (j : ℕ) from by ring,
           show L + (b + pre c ((j : ℕ) + 1)) = (L + b) + pre c ((j : ℕ) + 1) from by ring]
@@ -841,10 +841,10 @@ theorem cexpect_pairing_gen (n ξ : ℕ) :
                       (c j)‖) := by
         rw [PMF.expect_iid_succ _ _ _
           (fun v => Finset.prod_nonneg fun j _ => norm_nonneg _)
-          (fun v => Finset.prod_le_one (fun j _ => norm_nonneg _)
+          (fun v => Finset.prod_le_one₀ (fun j _ => norm_nonneg _)
             (fun j _ => fCond_norm_le_one _ _ _ _))]
         refine tsum_congr fun b => ?_
-        congr 1
+        refine congrArg₂ (· * ·) rfl ?_
         rw [show (fun c : Fin (m / 2) → ℕ =>
             ∏ j : Fin (m / 2 + 1),
               ‖fCond n ξ (xArg n (k + (j : ℕ))
@@ -912,11 +912,11 @@ theorem prod_fCond_le_damping (n ξ : ℕ) (b : Fin (n / 2) → ℕ) :
       ≤ ∏ j : Fin (n / 2),
         (if b j = 3 ∧ white n ξ (j : ℕ) ((pre b ((j : ℕ) + 1) : ℤ))
           then Real.exp (-((epsBW : ℝ) ^ 3)) else 1) := by
-    refine Finset.prod_le_prod (fun j _ => norm_nonneg _) (fun j _ => ?_)
+    refine Finset.prod_le_prod₀ (fun j _ => norm_nonneg _) (fun j _ => ?_)
     by_cases h : b j = 3 ∧ white n ξ (j : ℕ) ((pre b ((j : ℕ) + 1) : ℤ))
-    · rw [if_pos h, h.1, fCond_three_norm]
+    · rw [ite_eq_left h, h.1, fCond_three_norm]
       exact white_cos_bound n ξ (j : ℕ) ((pre b ((j : ℕ) + 1) : ℤ)) h.2
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       exact fCond_norm_le_one n ξ _ _
   refine le_trans hstep (le_of_eq ?_)
   rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, one_pow, mul_one,

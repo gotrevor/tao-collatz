@@ -96,7 +96,7 @@ theorem tenTower_add_le_succ {x y : ℝ} (h : ℕ)
 theorem tenTower_sq_le_succ (h : ℕ) : tenTower h * tenTower h ≤ tenTower (h + 1) := by
   have hhalf : tenTower h ≤ Real.exp (tenTower h / 2) := by
     convert (Real.two_mul_le_exp (x := tenTower h / 2)) using 1
-    all_goals ring
+    ring
   calc
     tenTower h * tenTower h
         ≤ Real.exp (tenTower h / 2) * Real.exp (tenTower h / 2) := by
@@ -187,7 +187,7 @@ theorem prod_le_tenTower_succ {ι : Type*} {s : Finset ι} {f : ι → ℝ} (h :
     ∏ i ∈ s, f i ≤ tenTower (h + 2) := by
   have hpow : ∏ i ∈ s, f i ≤ tenTower (h + 1) ^ s.card := by
     calc
-      ∏ i ∈ s, f i ≤ ∏ _i ∈ s, tenTower (h + 1) := Finset.prod_le_prod hf0 hfT
+      ∏ i ∈ s, f i ≤ ∏ _i ∈ s, tenTower (h + 1) := Finset.prod_le_prod₀ hf0 hfT
       _ = tenTower (h + 1) ^ s.card := Finset.prod_const _
   refine hpow.trans ?_
   have heq : tenTower (h + 1) ^ s.card = (10 : ℝ) ^ (tenTower h * (s.card : ℝ)) := by

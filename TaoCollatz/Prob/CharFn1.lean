@@ -49,8 +49,8 @@ theorem embMod_add (a b : ℕ) : embMod N (a + b) = embMod N a + embMod N b := b
 theorem map_embMod_apply_ne (p : PMF ℕ) {y : ZMod N × ZMod N} (hy : y.2 ≠ 0) :
     (p.map (embMod N)) y = 0 := by
   rw [PMF.map_apply]
-  refine ENNReal.tsum_eq_zero.mpr fun L => ?_
-  rw [if_neg]
+  refine tsum_eq_zero_iff.mpr fun L => ?_
+  rw [ite_eq_right]
   intro h
   exact hy (by rw [h]; rfl)
 

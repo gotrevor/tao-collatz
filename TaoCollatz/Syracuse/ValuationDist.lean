@@ -35,7 +35,7 @@ noncomputable def unifOddMod (n' : ℕ) : PMF (ZMod (2 ^ n')) :=
           Finset.univ.filter fun z : ZMod (2 ^ n') => z.val % 2 = 1 := by
         simp [Finset.mem_filter, ZMod.val_one]
       rw [Finset.sum_congr rfl fun z hz =>
-        if_pos (Finset.mem_filter.mp hz).2]
+        ite_eq_left (Finset.mem_filter.mp hz).2]
       rw [Finset.sum_const, nsmul_eq_mul]
       rw [ENNReal.mul_inv_cancel]
       · exact_mod_cast Finset.card_ne_zero_of_mem hmem
@@ -43,7 +43,7 @@ noncomputable def unifOddMod (n' : ℕ) : PMF (ZMod (2 ^ n')) :=
     (by
       intro a ha
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
-      rw [if_neg ha])
+      rw [ite_eq_right ha])
 theorem factor_odd_iff_mod (E d : Nat) (hd : 0 < d) :
     (d ∣ E ∧ E / d % 2 = 1) ↔ E % (2 * d) = d := by
   constructor
@@ -145,7 +145,7 @@ theorem valuationResidue_odd (n : Nat) (a : Fin n -> Nat) (ha : ∀ i, 1 ≤ a i
         apply Finset.sum_le_sum
         intro i hi
         rw [Finset.mem_range] at hi
-        rw [dif_pos hi]
+        rw [dite_eq_left hi]
         exact ha ⟨i, hi⟩
   let cast2 := ZMod.castHom (pow_dvd_pow 2 (show 1 ≤ pre a n + 1 by omega)) (ZMod 2)
   have hs := congrArg cast2 (valuationResidue_spec n a)
@@ -173,7 +173,7 @@ theorem valuationResidue_odd (n : Nat) (a : Fin n -> Nat) (ha : ∀ i, 1 ≤ a i
           cast2 (3 : ZMod (2 ^ (pre a (n + 1) + 1))) = (3 : ZMod 2) :=
             ZMod.cast_natCast (pow_dvd_pow 2 (show 1 ≤ pre a (n + 1) + 1 by omega)) 3
           _ = 1 := by decide
-      rw [hfn, if_neg (by omega), hp', h3, one_pow, one_mul] at hs
+      rw [hfn, ite_eq_right (by omega), hp', h3, one_pow, one_mul] at hs
       have hr : cast2 (valuationResidue (n + 1) a) = -1 :=
         eq_neg_of_add_eq_zero_left hs
       rw [hr]
@@ -266,14 +266,14 @@ theorem iid_geomHalf_apply_of_pos (n : Nat) (a : Fin n -> Nat) (ha : ∀ i, 1 �
       (fun i => if h : i < n then a ⟨i, h⟩ else 0) n]
     apply Finset.sum_congr rfl
     intro i hi
-    rw [dif_pos i.isLt]
+    rw [dite_eq_left i.isLt]
   rw [hpre]
   let half : ℝ≥0∞ := 2⁻¹
   calc
     (∏ i : Fin n, geomHalf (a i)) = (∏ i : Fin n, half ^ a i) := by
       apply Finset.prod_congr rfl
       intro i hi
-      rw [geomHalf_apply, if_neg (by have := ha i; omega)]
+      rw [geomHalf_apply, ite_eq_right (by have := ha i; omega)]
     _ = half ^ (∑ i : Fin n, a i) := by
       simpa using Finset.prod_pow_eq_pow_sum Finset.univ a half
 
@@ -302,7 +302,7 @@ theorem card_odd_zmod_two_pow (n : Nat) (hn : 1 ≤ n) :
 theorem unifOddMod_apply_of_pos (n : Nat) (hn : 1 ≤ n) (z : ZMod (2 ^ n)) :
     unifOddMod n z = if z.val % 2 = 1 then (2 ^ (n - 1) : ℝ≥0∞)⁻¹ else 0 := by
   unfold unifOddMod
-  rw [dif_neg (by omega)]
+  rw [dite_eq_right (by omega)]
   rw [PMF.ofFinset_apply]
   congr 1
   rw [card_odd_zmod_two_pow n hn]
@@ -361,14 +361,14 @@ theorem unifOddMod_map_valVec_apply (n n' : Nat) (a : Fin n -> Nat)
     intro z
     by_cases hz : (ZMod.cast z : ZMod (2 ^ (pre a n + 1))) = valuationResidue n a
     · obtain ⟨hzodd, hzval⟩ := (odd_and_valVec_eq_iff_cast n n' a ha hL z).mpr hz
-      rw [if_pos hz, if_pos hzval.symm, unifOddMod_apply_of_pos n' hn' z, if_pos hzodd]
-    · rw [if_neg hz]
+      rw [ite_eq_left hz, ite_eq_left hzval.symm, unifOddMod_apply_of_pos n' hn' z, ite_eq_left hzodd]
+    · rw [ite_eq_right hz]
       by_cases hzodd : z.val % 2 = 1
       · have hzval : valVec z.val n ≠ a := by
           intro heq
           exact hz ((odd_and_valVec_eq_iff_cast n n' a ha hL z).mp ⟨hzodd, heq⟩)
-        rw [if_neg (Ne.symm hzval)]
-      · rw [unifOddMod_apply_of_pos n' hn' z, if_neg hzodd]
+        rw [ite_eq_right (Ne.symm hzval)]
+      · rw [unifOddMod_apply_of_pos n' hn' z, ite_eq_right hzodd]
         split_ifs <;> rfl
   refine (tsum_congr fun z => hterm z).trans ?_
   rw [tsum_fintype]
@@ -397,7 +397,8 @@ theorem unifOddMod_map_valVec_apply (n n' : Nat) (a : Fin n -> Nat)
 
 theorem valVec_pos (N n : Nat) (hN : N % 2 = 1) (i : Fin n) : 1 ≤ valVec N n i := by
   unfold valVec
-  apply one_le_padicValNat_of_dvd (by positivity)
+  rw [Nat.padicValNat_def]
+  apply one_le_multiplicity_of_dvd (by positivity)
   apply Nat.dvd_of_mod_eq_zero
   have hi : syr^[(i : Nat)] N % 2 = 1 := syr_iterate_odd N i hN
   omega
@@ -409,14 +410,14 @@ theorem iid_geomHalf_apply_eq_zero_of_not_pos (n : Nat) (a : Fin n -> Nat)
   obtain ⟨i, hi⟩ := ha
   have hai : a i = 0 := by omega
   apply Finset.prod_eq_zero (Finset.mem_univ i)
-  rw [geomHalf_apply, if_pos hai]
+  rw [geomHalf_apply, ite_eq_left hai]
 
 theorem unifOddMod_map_valVec_apply_eq_zero_of_not_pos (n n' : Nat) (hn' : 1 ≤ n')
     (a : Fin n -> Nat) (ha : ¬ ∀ i, 1 ≤ a i) :
     ((unifOddMod n').map fun z => valVec z.val n) a = 0 := by
   classical
   rw [PMF.map_apply]
-  apply ENNReal.tsum_eq_zero.mpr
+  apply tsum_eq_zero_iff.mpr
   intro z
   split_ifs with hz
   · by_cases hzodd : z.val % 2 = 1
@@ -425,8 +426,8 @@ theorem unifOddMod_map_valVec_apply_eq_zero_of_not_pos (n n' : Nat) (hn' : 1 ≤
       rw [hz]
       exact fun i => valVec_pos z.val n hzodd i
     · rw [unifOddMod]
-      rw [dif_neg (by omega), PMF.ofFinset_apply]
-      rw [if_neg hzodd]
+      rw [dite_eq_right (by omega), PMF.ofFinset_apply]
+      rw [ite_eq_right hzodd]
   · rfl
 
 theorem PMF.tsum_toReal_eq_one {α : Type*} (p : PMF α) :
@@ -477,12 +478,12 @@ theorem PMF.dTV_le_two_event {α : Type*} (p q : PMF α) (E : α -> Prop)
       (if E x then (p x).toReal else 0) + (if E x then (q x).toReal else 0) := by
     intro x
     by_cases hx : E x
-    · rw [if_pos hx, if_pos hx]
+    · rw [ite_eq_left hx, ite_eq_left hx]
       rw [abs_le]
       have hp0 : 0 ≤ (p x).toReal := ENNReal.toReal_nonneg
       have hq0 : 0 ≤ (q x).toReal := ENNReal.toReal_nonneg
       constructor <;> nlinarith
-    · rw [if_neg hx, if_neg hx, heq x hx, sub_self, abs_zero, zero_add]
+    · rw [ite_eq_right hx, ite_eq_right hx, heq x hx, sub_self, abs_zero, zero_add]
   have habs : Summable fun x => |(p x).toReal - (q x).toReal| :=
     Summable.of_nonneg_of_le (fun x => abs_nonneg _) hbound
       ((event_summable p hp).add (event_summable q hq))
@@ -616,13 +617,13 @@ theorem PMF.dTV_map_le {α β : Type*} (p q : PMF α) (f : α → β) :
       constructor
       · intro a
         exact summable_of_ne_finset_zero (s := {f a}) fun b hb => by
-          rw [if_neg (by simpa using hb)]
+          rw [ite_eq_right (by simpa using hb)]
       · have hi : (fun a => ∑' b, if b = f a then |r a| else 0) = fun a => |r a| := by
           funext a
           rw [tsum_eq_single (f a)]
           · simp
           · intro b hb
-            rw [if_neg hb]
+            rw [ite_eq_right hb]
         rw [hi]
         exact habs
     refine ((Equiv.prodComm β α).summable_iff.mpr hswap).congr fun ba => ?_
@@ -631,7 +632,7 @@ theorem PMF.dTV_map_le {α β : Type*} (p q : PMF α) (f : α → β) :
     (summable_prod_of_nonneg (fun ba : β × α => by positivity)).mp hprod |>.2
   have hcol (a : α) : Summable fun b => if b = f a then |r a| else 0 :=
     summable_of_ne_finset_zero (s := {f a}) fun b hb => by
-      rw [if_neg (by simpa using hb)]
+      rw [ite_eq_right (by simpa using hb)]
   unfold PMF.dTV
   calc
     (∑' b, |((p.map f) b).toReal - ((q.map f) b).toReal|) ≤
@@ -645,7 +646,7 @@ theorem PMF.dTV_map_le {α β : Type*} (p q : PMF α) (f : α → β) :
       rw [tsum_eq_single (f a)]
       · simp
       · intro b hb
-        rw [if_neg hb]
+        rw [ite_eq_right hb]
     _ = ∑' a, |(p a).toReal - (q a).toReal| := rfl
 
 noncomputable def truncateVec (n k : Nat) (a : Fin n → Nat) : Option (Fin n → Nat) :=
@@ -657,21 +658,21 @@ theorem PMF.map_truncateVec_some {n : Nat} (p : PMF (Fin n → Nat)) (k : Nat)
   classical
   rw [PMF.map_apply]
   by_cases hL : pre a n < k
-  · rw [if_pos hL, tsum_eq_single a]
+  · rw [ite_eq_left hL, tsum_eq_single a]
     · simp [truncateVec, hL]
     · intro b hb
-      rw [if_neg]
+      rw [ite_eq_right]
       intro heq
       by_cases hbL : pre b n < k
-      · simp only [truncateVec, hbL, if_pos, Option.some.injEq] at heq
+      · simp only [truncateVec, hbL, ite_eq_left, Option.some.injEq] at heq
         exact hb heq.symm
       · simp [truncateVec, hbL] at heq
-  · rw [if_neg hL]
-    apply ENNReal.tsum_eq_zero.mpr
+  · rw [ite_eq_right hL]
+    apply tsum_eq_zero_iff.mpr
     intro b
     split_ifs with heq
     · by_cases hbL : pre b n < k
-      · simp only [truncateVec, hbL, if_pos, Option.some.injEq] at heq
+      · simp only [truncateVec, hbL, ite_eq_left, Option.some.injEq] at heq
         exact (hL (heq ▸ hbL)).elim
       · simp [truncateVec, hbL] at heq
     · rfl
@@ -691,8 +692,8 @@ theorem PMF.option_ext {α : Type*} (p q : PMF (Option α))
       rcases x with _ | a
       · simp
       · simp [h a]
-    have hp := ENNReal.tsum_eq_add_tsum_ite (f := fun x => p x) none
-    have hq := ENNReal.tsum_eq_add_tsum_ite (f := fun x => q x) none
+    have hp := tsum_eq_add_tsum_ite (f := fun x => p x) none
+    have hq := tsum_eq_add_tsum_ite (f := fun x => q x) none
     rw [p.tsum_coe] at hp
     rw [q.tsum_coe] at hq
     change 1 = p none + rp at hp
@@ -715,13 +716,13 @@ theorem truncated_uniform_eq_geom (n k : Nat) :
   intro a
   rw [PMF.map_truncateVec_some, PMF.map_truncateVec_some]
   by_cases hL : pre a n < k
-  · rw [if_pos hL, if_pos hL]
+  · rw [ite_eq_left hL, ite_eq_left hL]
     by_cases ha : ∀ i, 1 ≤ a i
     · exact unifOddMod_map_valVec_apply n k a ha hL
     · have hk : 1 ≤ k := by omega
       rw [unifOddMod_map_valVec_apply_eq_zero_of_not_pos n k hk a ha,
         iid_geomHalf_apply_eq_zero_of_not_pos n a ha]
-  · rw [if_neg hL, if_neg hL]
+  · rw [ite_eq_right hL, ite_eq_right hL]
 
 theorem PMF.dTV_le_of_truncateVec {n : Nat} (p q : PMF (Fin n → Nat)) (k : Nat) :
     p.dTV q ≤ 2 * (p.map (truncateVec n k)).dTV (q.map (truncateVec n k)) +
@@ -807,7 +808,7 @@ theorem PMF.dTV_le_of_truncateVec {n : Nat} (p q : PMF (Fin n → Nat)) (k : Nat
             (if k ≤ pre a n then (q a).toReal else 0) := by
       intro a
       by_cases ha : k ≤ pre a n
-      · simp only [ha, if_pos]
+      · simp only [ha, ite_eq_left]
         rw [abs_le]
         have hp0 : 0 ≤ (p a).toReal := ENNReal.toReal_nonneg
         have hq0 : 0 ≤ (q a).toReal := ENNReal.toReal_nonneg
@@ -884,7 +885,7 @@ theorem pre_eq_fin_sum {n : ℕ} (a : Fin n → Nat) : pre a n = ∑ i, a i := b
     (fun i => if h : i < n then a ⟨i, h⟩ else 0) n]
   apply Finset.sum_congr rfl
   intro i hi
-  rw [dif_pos i.isLt]
+  rw [dite_eq_left i.isLt]
 
 theorem iid_geomHalf_overflow_eq (n k : Nat) :
     (∑' a : Fin n → Nat, if k ≤ pre a n then ((geomHalf.iid n) a).toReal else 0) =
@@ -912,8 +913,8 @@ theorem geomHalf_overflow_le_Gweight (c₀ c C : ℝ) (hc₀ : 0 < c₀)
     by_cases hL : k ≤ L
     · have hLR : (k : ℝ) ≤ L := by exact_mod_cast hL
       have hdev : c₀ * n ≤ (L : ℝ) - 2 * n := by linarith
-      rw [if_pos hL, if_pos (le_trans hdev (le_abs_self _))]
-    · rw [if_neg hL]
+      rw [ite_eq_left hL, ite_eq_left (le_trans hdev (le_abs_self _))]
+    · rw [ite_eq_right hL]
       positivity
   have hsum : Summable fun L : Nat =>
       if c₀ * n ≤ |(L : ℝ) - 2 * n| then ((iidSum geomHalf n) L).toReal else 0 :=

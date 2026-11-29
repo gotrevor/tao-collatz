@@ -55,7 +55,7 @@ theorem pre_valVec {N n m : ℕ} (hmn : m ≤ n) : pre (valVec N n) m = valSum N
   apply Finset.sum_congr rfl
   intro i hi
   rw [Finset.mem_range] at hi
-  rw [dif_pos (lt_of_lt_of_le hi hmn)]
+  rw [dite_eq_left (lt_of_lt_of_le hi hmn)]
 
 /-- `fnat n (valVec N n)` expressed with the ℕ-indexed prefix sums. -/
 theorem fnat_valVec (N n : ℕ) :
@@ -136,8 +136,7 @@ theorem fnat_valVec_le (N n : ℕ) : fnat n (valVec N n) ≤ 2 ^ valSum N n * 3 
         intro m hm
         rw [Finset.mem_range] at hm
         gcongr
-        · norm_num
-        · exact valSum_mono N hm.le
+        exact valSum_mono N hm.le
     _ = 2 ^ valSum N n * ∑ m ∈ Finset.range n, 3 ^ (n - 1 - m) := by
         rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun m _ => by ring
     _ ≤ 2 ^ valSum N n * 3 ^ n := by
@@ -169,7 +168,7 @@ private theorem pre_initVec {n : ℕ} (a : Fin (n + 1) → ℕ) (m : ℕ) (hm : 
   intro i hi
   rw [Finset.mem_range] at hi
   have hin : i < n := lt_of_lt_of_le hi hm
-  rw [dif_pos (lt_trans hin (Nat.lt_succ_self n)), dif_pos hin]
+  rw [dite_eq_left (lt_trans hin (Nat.lt_succ_self n)), dite_eq_left hin]
   congr
 
 private theorem pre_succ_initVec {n : ℕ} (a : Fin (n + 1) → ℕ) :
@@ -177,12 +176,12 @@ private theorem pre_succ_initVec {n : ℕ} (a : Fin (n + 1) → ℕ) :
   unfold pre
   rw [Finset.sum_range_succ]
   have hn : n < n + 1 := Nat.lt_succ_self n
-  rw [dif_pos hn]
+  rw [dite_eq_left hn]
   congr 1
   apply Finset.sum_congr rfl
   intro i hi
   rw [Finset.mem_range] at hi
-  rw [dif_pos (lt_trans hi hn), dif_pos hi]
+  rw [dite_eq_left (lt_trans hi hn), dite_eq_left hi]
   rfl
 
 private theorem fnat_succ_initVec {n : ℕ} (a : Fin (n + 1) → ℕ) :
@@ -217,13 +216,13 @@ theorem fnat_mod_two_of_pos {n : ℕ} (a : Fin n → ℕ) (ha : ∀ i, 1 ≤ a i
             apply Finset.sum_le_sum
             intro i hi
             rw [Finset.mem_range] at hi
-            rw [dif_pos hi]
+            rw [dite_eq_left hi]
             exact hb ⟨i, hi⟩
-      rw [if_neg (by omega), Nat.add_mod, Nat.mul_mod, ih (initVec a) hb]
+      rw [ite_eq_right (by omega), Nat.add_mod, Nat.mul_mod, ih (initVec a) hb]
       by_cases hn : n = 0
       · subst n
         simp [pre]
-      · rw [if_neg hn]
+      · rw [ite_eq_right hn]
         have hn1 : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn
         have hpow : 2 ^ pre (initVec a) n % 2 = 0 := by
           obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (le_trans hn1 hpre)
@@ -237,10 +236,11 @@ private theorem padicValNat_two_eq_of_mul_odd {x k q : ℕ} (h : 2 ^ k * q = x)
     intro hx0
     have hq0 : q ≠ 0 := by omega
     exact (Nat.mul_ne_zero (pow_ne_zero _ (by omega)) hq0) (h.trans hx0)
+  rw [Nat.padicValNat_def]
   apply le_antisymm
   · by_contra hn
-    have hk : k + 1 ≤ padicValNat 2 x := by omega
-    have hd := (Nat.pow_dvd_iff_le_padicValNat (p := 2) (k := k + 1) (n := x)
+    have hk : k + 1 ≤ multiplicity 2 x := by omega
+    have hd := (Nat.pow_dvd_iff_le_multiplicity (p := 2) (k := k + 1) (n := x)
       (by omega) hx).2 hk
     obtain ⟨c, hc⟩ := hd
     have heq : 2 ^ k * q = 2 ^ (k + 1) * c := h.trans hc
@@ -249,7 +249,7 @@ private theorem padicValNat_two_eq_of_mul_odd {x k q : ℕ} (h : 2 ^ k * q = x)
       simp only [pow_succ] at heq
       nlinarith
     omega
-  · exact (Nat.pow_dvd_iff_le_padicValNat (p := 2) (k := k) (n := x)
+  · exact (Nat.pow_dvd_iff_le_multiplicity (p := 2) (k := k) (n := x)
       (by omega) hx).1 ⟨q, h.symm⟩
 
 private theorem valVec_unique_of (n : ℕ) : ∀ (N : ℕ), N % 2 = 1 →
@@ -343,7 +343,7 @@ theorem pre_castAdd {j p : ℕ} (a : Fin (j + p) → ℕ) {m : ℕ} (hm : m ≤ 
   rw [Finset.mem_range] at hi
   have hij : i < j := lt_of_lt_of_le hi hm
   have hijp : i < j + p := lt_of_lt_of_le hij (Nat.le_add_right j p)
-  rw [dif_pos hij, dif_pos hijp]
+  rw [dite_eq_left hij, dite_eq_left hijp]
   congr 1
 
 /-- The prefix sum through `j + m` splits as the first-`j` prefix plus the last-`p` prefix
@@ -358,7 +358,7 @@ theorem pre_natAdd_split {j p : ℕ} (a : Fin (j + p) → ℕ) {m : ℕ} (hm : m
   rw [Finset.mem_range] at hi
   have hip : i < p := lt_of_lt_of_le hi hm
   have hjip : j + i < j + p := by omega
-  rw [dif_pos hip, dif_pos hjip]
+  rw [dite_eq_left hip, dite_eq_left hjip]
   congr 1
 
 /-- **Paper (1.26), integerified** (brick a): the `Fnat` offset splits across a cut at index `j`
@@ -405,14 +405,14 @@ theorem pre_cons_head {n : ℕ} (a : Fin (n + 1) → ℕ) {m : ℕ} (hm : m ≤ 
   unfold pre
   rw [Finset.sum_range_succ']
   have hf0 : (if h : (0:ℕ) < n + 1 then a ⟨0, h⟩ else 0) = a 0 := by
-    rw [dif_pos (Nat.succ_pos n), Fin.zero_eta]
+    rw [dite_eq_left (Nat.succ_pos n), Fin.zero_eta]
   rw [hf0, add_comm]
   congr 1
   apply Finset.sum_congr rfl
   intro i hi
   rw [Finset.mem_range] at hi
   have hin : i < n := lt_of_lt_of_le hi hm
-  rw [dif_pos (by omega : i + 1 < n + 1), dif_pos hin]
+  rw [dite_eq_left (by omega : i + 1 < n + 1), dite_eq_left hin]
   rfl
 
 /-- **Paper (1.5), first-coordinate form**: the `Fnat` offset peels off its first coordinate as
@@ -461,7 +461,7 @@ theorem fnat_inj_fixed_val : ∀ (n : ℕ) (a a' : Fin n → ℕ),
       · have hodd : ∀ (b : Fin (n + 1) → ℕ), (∀ i, 1 ≤ b i) → ¬ 2 ∣ fnat n (Fin.tail b) := by
           intro b hb
           have hh := fnat_mod_two_of_pos (Fin.tail b) (fun i => hb i.succ)
-          rw [if_neg (show n ≠ 0 by omega)] at hh
+          rw [ite_eq_right (show n ≠ 0 by omega)] at hh
           omega
         obtain ⟨h0eq, hFeq⟩ := two_pow_odd_eq (hodd a ha) (hodd a' ha') hFF
         have hpretail : pre (Fin.tail a) n = pre (Fin.tail a') n := by

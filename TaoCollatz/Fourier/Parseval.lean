@@ -60,7 +60,7 @@ theorem dft_parseval_complex (Φ : ZMod N → ℂ) :
   · simp_rw [sub_self, zero_mul, AddChar.map_zero_eq_one, mul_one]
     rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul, mul_comm]
   · intro l _ hl
-    rw [← Finset.mul_sum, hortho (l - j), if_neg (fun h => hl (sub_eq_zero.mp h)), mul_zero]
+    rw [← Finset.mul_sum, hortho (l - j), ite_eq_right (fun h => hl (sub_eq_zero.mp h)), mul_zero]
   · intro h; exact absurd (Finset.mem_univ j) h
 
 /-- **Parseval (real / `L²` form)** for `ZMod.dft`: `∑ₖ ‖𝓕Φ(k)‖² = N · ∑ⱼ ‖Φ(j)‖²`. -/
