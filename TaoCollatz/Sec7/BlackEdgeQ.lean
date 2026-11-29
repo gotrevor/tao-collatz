@@ -242,11 +242,12 @@ theorem Q_black_edge_case2_at (A : ℝ) (hA : 0 < A) :
   have hsum_indew : Summable (fun e : ℕ × ℤ => (fpDist s e).toReal
       * (Set.indicator (whiteStrip n ξ) 1 (n / 2 - m + e.1, l + e.2) * edgeWeight A m e)) :=
     hbound _ (fun e => mul_nonneg (hind0 e) (edgeWeight_nonneg A m e))
-      (fun e => mul_le_one₀ (hind1 e) (edgeWeight_nonneg A m e) (edgeWeight_le_one hA.le m e))
+      (fun e => (mul_le_of_le_one_left (edgeWeight_nonneg A m e) (hind1 e)).trans
+        (edgeWeight_le_one hA.le m e))
   have hsum_indmA : Summable (fun e : ℕ × ℤ => (fpDist s e).toReal
       * (Set.indicator (whiteStrip n ξ) 1 (n / 2 - m + e.1, l + e.2) * mA)) :=
     hbound _ (fun e => mul_nonneg (hind0 e) hmA0)
-      (fun e => mul_le_one₀ (hind1 e) hmA0 hmA_le1)
+      (fun e => (mul_le_of_le_one_left hmA0 (hind1 e)).trans hmA_le1)
   have hsum_main : Summable (fun e : ℕ × ℤ => (fpDist s e).toReal
       * ((1 - c * Set.indicator (whiteStrip n ξ) 1 (n / 2 - m + e.1, l + e.2))
           * edgeWeight A m e)) :=

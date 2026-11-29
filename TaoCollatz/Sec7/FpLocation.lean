@@ -47,11 +47,11 @@ noncomputable def stepMass (p : ℕ × ℤ) : ℝ≥0∞ :=
 /-- Peel the `k = 0` layer: `renewalMass = δ₀ + stepMass`. -/
 theorem renewalMass_eq (p : ℕ × ℤ) :
     renewalMass p = PMF.pure (0 : ℕ × ℤ) p + stepMass p := by
-  rw [renewalMass, tsum_eq_zero_add' ENNReal.summable, iidSum_zero, stepMass]
+  rw [renewalMass, tsum_eq_zero_add' CompleteLattice.summable, iidSum_zero, stepMass]
 
 /-- The origin carries full renewal mass at `k = 0`. -/
 theorem one_le_renewalMass_zero : 1 ≤ renewalMass (0 : ℕ × ℤ) := by
-  rw [renewalMass_eq, PMF.pure_apply, if_pos rfl]
+  rw [renewalMass_eq, PMF.pure_apply, ite_eq_left rfl]
   exact le_add_right le_rfl
 
 /-- `PMF.map_apply` for a translation, with the canonical `DecidableEq`
@@ -83,19 +83,19 @@ theorem stepMass_eq_conv (p : ℕ × ℤ) :
           (if p = d + q then iidSum hold k q else 0) :=
         tsum_congr fun k => iidSum_succ_apply k p
     _ = ∑' d : ℕ × ℤ, ∑' k : ℕ, hold d * ∑' q : ℕ × ℤ,
-          (if p = d + q then iidSum hold k q else 0) := ENNReal.tsum_comm
+          (if p = d + q then iidSum hold k q else 0) := tsum_comm
     _ = ∑' d : ℕ × ℤ, hold d * ∑' k : ℕ, ∑' q : ℕ × ℤ,
           (if p = d + q then iidSum hold k q else 0) :=
         tsum_congr fun _ => ENNReal.tsum_mul_left
     _ = ∑' d : ℕ × ℤ, hold d * ∑' q : ℕ × ℤ, ∑' k : ℕ,
           (if p = d + q then iidSum hold k q else 0) :=
-        tsum_congr fun _ => congrArg _ ENNReal.tsum_comm
+        tsum_congr fun _ => congrArg _ tsum_comm
     _ = ∑' d : ℕ × ℤ, hold d * ∑' q : ℕ × ℤ,
           (if p = d + q then renewalMass q else 0) := by
         refine tsum_congr fun d => congrArg _ (tsum_congr fun q => ?_)
         by_cases h : p = d + q
-        · simp only [if_pos h, renewalMass]
-        · simp only [if_neg h, tsum_zero]
+        · simp only [ite_eq_left h, renewalMass]
+        · simp only [ite_eq_right h, tsum_zero]
 
 /-- Collapse an intermediate landing point: summing a delta-chain
 `e = d' + e'`, `e' = q + d` over `e'` leaves the single constraint
@@ -104,10 +104,10 @@ theorem tsum_delta_chain (e d' q : ℕ × ℤ) (g : ℕ × ℤ → ℝ≥0∞) :
     ∑' e' : ℕ × ℤ, ∑' d : ℕ × ℤ, (if e = d' + e' then
         (if e' = q + d then g d else 0) else 0)
       = ∑' d : ℕ × ℤ, (if e = d' + q + d then g d else 0) := by
-  rw [ENNReal.tsum_comm]
+  rw [tsum_comm]
   refine tsum_congr fun d => ?_
-  rw [tsum_eq_single (q + d) (fun e' he' => by rw [if_neg he', ite_self])]
-  rw [if_pos rfl, add_assoc]
+  rw [tsum_eq_single (q + d) (fun e' he' => by rw [ite_eq_right he', ite_self])]
+  rw [ite_eq_left rfl, add_assoc]
 
 /-- Reindex a double sum against the landing point `p = d + q`
 (delta-convolution form of Fubini for `ℝ≥0∞`). -/
@@ -118,16 +118,16 @@ theorem tsum_conv_reindex (G : ℕ × ℤ → ℕ × ℤ → ℝ≥0∞) (F : �
   have h1 : ∀ d q : ℕ × ℤ, G d q * F (d + q)
       = ∑' p : ℕ × ℤ, (if p = d + q then G d q * F p else 0) := by
     intro d q
-    rw [tsum_eq_single (d + q) (fun p hp => if_neg hp), if_pos rfl]
+    rw [tsum_eq_single (d + q) (fun p hp => ite_eq_right hp), ite_eq_left rfl]
   calc ∑' d : ℕ × ℤ, ∑' q : ℕ × ℤ, G d q * F (d + q)
       = ∑' d : ℕ × ℤ, ∑' q : ℕ × ℤ, ∑' p : ℕ × ℤ,
           (if p = d + q then G d q * F p else 0) :=
         tsum_congr fun d => tsum_congr fun q => h1 d q
     _ = ∑' d : ℕ × ℤ, ∑' p : ℕ × ℤ, ∑' q : ℕ × ℤ,
           (if p = d + q then G d q * F p else 0) :=
-        tsum_congr fun _ => ENNReal.tsum_comm
+        tsum_congr fun _ => tsum_comm
     _ = ∑' p : ℕ × ℤ, ∑' d : ℕ × ℤ, ∑' q : ℕ × ℤ,
-          (if p = d + q then G d q * F p else 0) := ENNReal.tsum_comm
+          (if p = d + q then G d q * F p else 0) := tsum_comm
     _ = ∑' p : ℕ × ℤ, (∑' d : ℕ × ℤ, ∑' q : ℕ × ℤ,
           (if p = d + q then G d q else 0)) * F p := by
         refine tsum_congr fun p => ?_
@@ -162,17 +162,17 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
                 * ∑' d : ℕ × ℤ, (if e = p + d then hold d else 0) := by
         intro p
         by_cases hp : p.2 ≤ (s : ℤ)
-        · rw [if_pos hp, if_pos hp, if_pos hp, renewalMass_eq, add_mul]
-        · rw [if_neg hp, if_neg hp, if_neg hp, zero_mul, add_zero]
-      rw [tsum_congr hsplit, ENNReal.tsum_add]
+        · rw [ite_eq_left hp, ite_eq_left hp, ite_eq_left hp, renewalMass_eq, add_mul]
+        · rw [ite_eq_right hp, ite_eq_right hp, ite_eq_right hp, zero_mul, add_zero]
+      rw [tsum_congr hsplit, tsum_add]
       congr 1
       -- the δ₀ layer collapses to `hold e`
       rw [tsum_eq_single (0 : ℕ × ℤ) (fun p hp => by
-        rw [PMF.pure_apply, if_neg hp, ite_self, zero_mul])]
+        rw [PMF.pure_apply, ite_eq_right hp, ite_self, zero_mul])]
       have h00 : ((0 : ℕ × ℤ).2 : ℤ) ≤ (s : ℤ) := by simp
-      rw [if_pos h00, PMF.pure_apply, if_pos rfl, one_mul,
+      rw [ite_eq_left h00, PMF.pure_apply, ite_eq_left rfl, one_mul,
         tsum_eq_single e (fun d hd => by
-          rw [if_neg (by simpa [eq_comm] using hd)]), if_pos (by simp)]
+          rw [ite_eq_right (by simpa [eq_comm] using hd)]), ite_eq_left (by simp)]
     rw [hRHS, fpDist, PMF.bind_apply]
     -- split each hold-atom's dite into the overshoot and in-budget parts
     have hterm : ∀ d' : ℕ × ℤ,
@@ -185,26 +185,26 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
                 fun e' => (d'.1 + e'.1, d'.2 + e'.2)) e) := by
       intro d'
       by_cases hc : d'.2 ≤ 0 ∨ (s : ℤ) < d'.2
-      · rw [dif_pos hc, if_pos hc, if_pos hc, add_zero]
-      · rw [dif_neg hc, if_neg hc, if_neg hc, zero_add]
-    rw [tsum_congr hterm, ENNReal.tsum_add]
+      · rw [dite_eq_left hc, ite_eq_left hc, ite_eq_left hc, add_zero]
+      · rw [dite_eq_right hc, ite_eq_right hc, ite_eq_right hc, zero_add]
+    rw [tsum_congr hterm, tsum_add]
     refine add_le_add ?_ ?_
     · -- overshoot layer ≤ hold e
       calc ∑' d' : ℕ × ℤ,
           (if d'.2 ≤ 0 ∨ (s : ℤ) < d'.2 then hold d' * PMF.pure d' e else 0)
           ≤ ∑' d' : ℕ × ℤ, (if e = d' then hold d' else 0) := by
-            refine ENNReal.tsum_le_tsum fun d' => ?_
+            refine tsum_le_tsum fun d' => ?_
             rw [PMF.pure_apply]
             by_cases hc : d'.2 ≤ 0 ∨ (s : ℤ) < d'.2
-            · rw [if_pos hc]
+            · rw [ite_eq_left hc]
               by_cases he : e = d'
-              · rw [if_pos he, if_pos he, mul_one]
-              · rw [if_neg he, if_neg he, mul_zero]
-            · rw [if_neg hc]
+              · rw [ite_eq_left he, ite_eq_left he, mul_one]
+              · rw [ite_eq_right he, ite_eq_right he, mul_zero]
+            · rw [ite_eq_right hc]
               exact zero_le
         _ = hold e := by
             rw [tsum_eq_single e (fun d' hd' => by
-              rw [if_neg (by simpa [eq_comm] using hd')]), if_pos rfl]
+              rw [ite_eq_right (by simpa [eq_comm] using hd')]), ite_eq_left rfl]
     · -- in-budget layer: IH per atom, drop the guard, reindex p = d' + q
       have hIH : ∀ d' : ℕ × ℤ,
           (if d'.2 ≤ 0 ∨ (s : ℤ) < d'.2 then 0
@@ -215,9 +215,9 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
               * ∑' d : ℕ × ℤ, (if e = d' + q + d then hold d else 0) := by
         intro d'
         by_cases hc : d'.2 ≤ 0 ∨ (s : ℤ) < d'.2
-        · rw [if_pos hc]
+        · rw [ite_eq_left hc]
           exact zero_le
-        · rw [if_neg hc]
+        · rw [ite_eq_right hc]
           push Not at hc
           obtain ⟨hd2pos, hd2le⟩ := hc
           set s' : ℕ := s - d'.2.toNat with hs'
@@ -242,11 +242,11 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
                         ∑' q : ℕ × ℤ, (if q.2 ≤ (s' : ℤ) then renewalMass q else 0)
                           * ∑' d : ℕ × ℤ, (if e' = q + d then hold d else 0)
                         else 0) := by
-                      refine ENNReal.tsum_le_tsum fun e' => ?_
+                      refine tsum_le_tsum fun e' => ?_
                       by_cases he' : e = d' + e'
-                      · rw [if_pos he', if_pos he']
+                      · rw [ite_eq_left he', ite_eq_left he']
                         exact IH s' hs'lt e'
-                      · rw [if_neg he', if_neg he']
+                      · rw [ite_eq_right he', ite_eq_right he']
                   _ = ∑' q : ℕ × ℤ, (if q.2 ≤ (s' : ℤ) then renewalMass q else 0)
                         * ∑' d : ℕ × ℤ, (if e = d' + q + d then hold d else 0) := by
                       have hpush : ∀ e' : ℕ × ℤ, (if e = d' + e' then
@@ -258,9 +258,9 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
                                   (if e' = q + d then hold d else 0) else 0) := by
                         intro e'
                         by_cases hce : e = d' + e'
-                        · simp only [if_pos hce]
-                        · simp only [if_neg hce, tsum_zero, mul_zero]
-                      rw [tsum_congr hpush, ENNReal.tsum_comm]
+                        · simp only [ite_eq_left hce]
+                        · simp only [ite_eq_right hce, tsum_zero, mul_zero]
+                      rw [tsum_congr hpush, tsum_comm]
                       refine tsum_congr fun q => ?_
                       rw [ENNReal.tsum_mul_left, tsum_delta_chain e d' q hold]
             _ = ∑' q : ℕ × ℤ, (hold d'
@@ -269,7 +269,7 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
                 rw [← ENNReal.tsum_mul_left]
                 refine tsum_congr fun q => ?_
                 rw [if_congr (hcond q) rfl rfl, ← mul_assoc]
-      refine le_trans (ENNReal.tsum_le_tsum hIH) (le_of_eq ?_)
+      refine le_trans (tsum_le_tsum hIH) (le_of_eq ?_)
       -- reindex against the landing point p = d' + q
       have hre := tsum_conv_reindex
         (fun d' q => hold d'
@@ -297,29 +297,29 @@ theorem fpDist_le_renewal_conv : ∀ (s : ℕ) (e : ℕ × ℤ),
           rcases lt_or_ge (0 : ℤ) d'.2 with hd2 | hd2
           · -- positive step: the two conditions coincide
             by_cases hps : p.2 ≤ (s : ℤ)
-            · rw [if_pos hpq, if_pos hps, if_pos hpq, if_pos ⟨by omega, hd2⟩]
-            · rw [if_pos hpq, if_neg hps,
-                if_neg (show ¬(d'.2 + q.2 ≤ (s : ℤ) ∧ 0 < d'.2) from
+            · rw [ite_eq_left hpq, ite_eq_left hps, ite_eq_left hpq, ite_eq_left ⟨by omega, hd2⟩]
+            · rw [ite_eq_left hpq, ite_eq_right hps,
+                ite_eq_right (show ¬(d'.2 + q.2 ≤ (s : ℤ) ∧ 0 < d'.2) from
                   fun h => hps (by omega)), mul_zero]
           · -- null step: `hold d' = 0` kills both sides
             have h0 : hold d' = 0 := hold_zero_of_snd_lt (by omega)
-            rw [if_pos hpq, h0, zero_mul]
+            rw [ite_eq_left hpq, h0, zero_mul]
             by_cases hps : p.2 ≤ (s : ℤ)
-            · rw [if_pos hps, if_pos hpq, zero_mul]
-            · rw [if_neg hps]
-        · rw [if_neg hpq]
+            · rw [ite_eq_left hps, ite_eq_left hpq, zero_mul]
+            · rw [ite_eq_right hps]
+        · rw [ite_eq_right hpq]
           by_cases hps : p.2 ≤ (s : ℤ)
-          · rw [if_pos hps, if_neg hpq]
-          · rw [if_neg hps]
+          · rw [ite_eq_left hps, ite_eq_right hpq]
+          · rw [ite_eq_right hps]
       rw [tsum_congr fun d' => tsum_congr fun q => hinner d' q]
       -- pull the budget condition out of the double sum
       by_cases hps : p.2 ≤ (s : ℤ)
-      · simp only [if_pos hps]
+      · simp only [ite_eq_left hps]
         rw [stepMass_eq_conv]
         refine tsum_congr fun d' => ?_
         rw [← ENNReal.tsum_mul_left]
         exact tsum_congr fun q => by rw [mul_ite, mul_zero]
-      · simp only [if_neg hps, tsum_zero]
+      · simp only [ite_eq_right hps, tsum_zero]
 
 /-- Convolving the unrestricted renewal measure with one final `hold` step is
 exactly the positive-time renewal measure.  This is the commuted form of
@@ -337,15 +337,15 @@ theorem renewalMass_conv_hold_eq_stepMass (e : ℕ × ℤ) :
               refine tsum_congr fun p => ?_
               rw [ENNReal.tsum_mul_left]
     _ = ∑' d : ℕ × ℤ, ∑' p : ℕ × ℤ,
-          renewalMass p * (if e = p + d then hold d else 0) := ENNReal.tsum_comm
+          renewalMass p * (if e = p + d then hold d else 0) := tsum_comm
     _ = ∑' d : ℕ × ℤ, hold d * ∑' p : ℕ × ℤ,
           (if e = d + p then renewalMass p else 0) := by
             refine tsum_congr fun d => ?_
             rw [← ENNReal.tsum_mul_left]
             refine tsum_congr fun p => ?_
             by_cases h : e = p + d
-            · rw [if_pos h, if_pos (by simpa [add_comm] using h), mul_comm]
-            · simp only [if_neg h, if_neg (by simpa [add_comm] using h), mul_zero]
+            · rw [ite_eq_left h, ite_eq_left (by simpa [add_comm] using h), mul_comm]
+            · simp only [ite_eq_right h, ite_eq_right (by simpa [add_comm] using h), mul_zero]
 
 /-- A first-passage endpoint is in particular a positive-time renewal endpoint.
 Dropping the restriction that the pre-passage point lies below the budget line
@@ -353,10 +353,10 @@ turns `fpDist_le_renewal_conv` into `stepMass`. -/
 theorem fpDist_le_stepMass (s : ℕ) (e : ℕ × ℤ) : fpDist s e ≤ stepMass e := by
   refine (fpDist_le_renewal_conv s e).trans ?_
   rw [← renewalMass_conv_hold_eq_stepMass e]
-  refine ENNReal.tsum_le_tsum fun p => ?_
+  refine tsum_le_tsum fun p => ?_
   by_cases hp : p.2 ≤ (s : ℤ)
-  · rw [if_pos hp]
-  · rw [if_neg hp, zero_mul]
+  · rw [ite_eq_left hp]
+  · rw [ite_eq_right hp, zero_mul]
     exact bot_le
 
 /-- **Explicit transverse tail for first passage.**  The linear form
@@ -420,25 +420,25 @@ theorem fpDist_linear_tail (s : ℕ) (B : ℝ) :
     (∑' e : ℕ × ℤ, if B ≤ 16 * (e.1 : ℝ) - 5 * (e.2 : ℝ)
         then fpDist s e else 0)
         ≤ ∑' e : ℕ × ℤ, if cond e then stepMass e else 0 := by
-          refine ENNReal.tsum_le_tsum fun e => ?_
+          refine tsum_le_tsum fun e => ?_
           by_cases he : cond e
-          · rw [if_pos he, if_pos he]
+          · rw [ite_eq_left he, ite_eq_left he]
             exact fpDist_le_stepMass s e
-          · rw [if_neg he, if_neg he]
+          · rw [ite_eq_right he, ite_eq_right he]
     _ = ∑' k : ℕ, ∑' e : ℕ × ℤ,
           if cond e then iidSum hold (k + 1) e else 0 := by
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun e => ?_
           by_cases he : cond e
-          · rw [if_pos he]
-            simp_rw [if_pos he]
+          · rw [ite_eq_left he]
+            simp_rw [ite_eq_left he]
             exact rfl
-          · rw [if_neg he]
-            simp_rw [if_neg he]
+          · rw [ite_eq_right he]
+            simp_rw [ite_eq_right he]
             exact (tsum_zero : (∑' _ : ℕ, (0 : ℝ≥0∞)) = 0).symm
     _ ≤ ∑' k : ℕ, ENNReal.ofReal
           (Real.exp (((k + 1 : ℕ) : ℝ) * (-39 / 400000) - B / 20000)) :=
-        ENNReal.tsum_le_tsum hchern
+        tsum_le_tsum hchern
     _ = _ := hgeom
 
 /-! ### Elementary summation toolkit for the renewal bound
@@ -604,25 +604,25 @@ theorem fpDist_linear_tail_sharp (s : ℕ) (B : ℝ) :
     (∑' e : ℕ × ℤ, if B ≤ 16 * (e.1 : ℝ) - 5 * (e.2 : ℝ)
         then fpDist s e else 0)
         ≤ ∑' e : ℕ × ℤ, if cond e then stepMass e else 0 := by
-          refine ENNReal.tsum_le_tsum fun e => ?_
+          refine tsum_le_tsum fun e => ?_
           by_cases he : cond e
-          · rw [if_pos he, if_pos he]
+          · rw [ite_eq_left he, ite_eq_left he]
             exact fpDist_le_stepMass s e
-          · rw [if_neg he, if_neg he]
+          · rw [ite_eq_right he, ite_eq_right he]
     _ = ∑' k : ℕ, ∑' e : ℕ × ℤ,
           if cond e then iidSum hold (k + 1) e else 0 := by
-          rw [ENNReal.tsum_comm]
+          rw [tsum_comm]
           refine tsum_congr fun e => ?_
           by_cases he : cond e
-          · rw [if_pos he]
-            simp_rw [if_pos he]
+          · rw [ite_eq_left he]
+            simp_rw [ite_eq_left he]
             exact rfl
-          · rw [if_neg he]
-            simp_rw [if_neg he]
+          · rw [ite_eq_right he]
+            simp_rw [ite_eq_right he]
             exact (tsum_zero : (∑' _ : ℕ, (0 : ℝ≥0∞)) = 0).symm
     _ ≤ ∑' k : ℕ, ENNReal.ofReal (Real.exp (-(B / 16)))
           * ENNReal.ofReal (76 / 100) ^ (k + 1) :=
-        ENNReal.tsum_le_tsum hchern
+        tsum_le_tsum hchern
     _ = _ := hgeom
 
 /-- A sharp numerical instance of `fpDist_linear_tail_sharp` at `B = 64`: the
@@ -703,12 +703,12 @@ theorem sum_range_exp_neg_sq_le {β : ℝ} (hβ : 0 < β) (N : ℕ) :
       ≤ (if m ≤ M then 1 else 0) + r ^ m := by
     intro m
     by_cases hm : m ≤ M
-    · rw [if_pos hm]
+    · rw [ite_eq_left hm]
       have hle1 : Real.exp (-β * (m : ℝ) ^ 2) ≤ 1 :=
         Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg (m : ℝ)])
       have hrm : (0:ℝ) ≤ r ^ m := pow_nonneg hr0 m
       linarith
-    · rw [if_neg hm]
+    · rw [ite_eq_right hm]
       have hMm : (M : ℝ) ≤ (m : ℝ) := by exact_mod_cast Nat.le_of_not_lt (by omega)
       have hexp : Real.exp (-β * (m : ℝ) ^ 2) ≤ r ^ m := by
         rw [hr, ← Real.exp_nat_mul]
@@ -858,26 +858,26 @@ theorem iidSum_hold_snd_zero : ∀ (k : ℕ) (q : ℕ × ℤ), q.2 < 3 * (k : �
   induction k with
   | zero =>
     intro q hq
-    rw [iidSum_zero, PMF.pure_apply, if_neg]
+    rw [iidSum_zero, PMF.pure_apply, ite_eq_right]
     intro h
     subst h
     simp at hq
   | succ k ih =>
     intro q hq
     rw [iidSum_succ_apply]
-    refine ENNReal.tsum_eq_zero.mpr fun d => ?_
+    refine tsum_eq_zero_iff.mpr fun d => ?_
     by_cases hd : hold d = 0
     · rw [hd, zero_mul]
     · have hd2 : 3 ≤ d.2 := hold_support_snd_ge d (by rwa [PMF.mem_support_iff])
       have hz : (∑' q' : ℕ × ℤ, if q = d + q' then iidSum hold k q' else 0) = 0 := by
-        refine ENNReal.tsum_eq_zero.mpr fun q' => ?_
+        refine tsum_eq_zero_iff.mpr fun q' => ?_
         by_cases he : q = d + q'
-        · rw [if_pos he]
+        · rw [ite_eq_left he]
           refine ih q' ?_
           have hsnd : q.2 = d.2 + q'.2 := by rw [he]; rfl
           push_cast at hq ⊢
           omega
-        · rw [if_neg he]
+        · rw [ite_eq_right he]
       rw [hz, mul_zero]
 
 /-- The renewal mass at height `l ≥ 0` is a FINITE sum over `k ≤ ⌊l/3⌋`
@@ -905,7 +905,7 @@ theorem renewalMass_ne_top (p : ℕ × ℤ) : renewalMass p ≠ ⊤ := by
 /-- Negative heights carry no renewal mass. -/
 theorem renewalMass_zero_of_snd_neg {p : ℕ × ℤ} (hp : p.2 < 0) : renewalMass p = 0 := by
   rw [renewalMass]
-  refine ENNReal.tsum_eq_zero.mpr fun k => iidSum_hold_snd_zero k p ?_
+  refine tsum_eq_zero_iff.mpr fun k => iidSum_hold_snd_zero k p ?_
   have : (0 : ℤ) ≤ 3 * (k : ℤ) := by positivity
   omega
 
@@ -930,9 +930,9 @@ theorem holdSnd_support_ge {a : ℤ} (ha : (hold.map Prod.snd) a ≠ 0) : 3 ≤ 
 theorem pmf_map_add_apply (μ : PMF ℤ) (a u : ℤ) :
     (μ.map (a + ·)) u = μ (u - a) := by
   rw [PMF.map_apply]
-  refine (tsum_eq_single (u - a) (fun q hq => if_neg (fun h => ?_))).trans ?_
+  refine (tsum_eq_single (u - a) (fun q hq => ite_eq_right (fun h => ?_))).trans ?_
   · exact hq (by have : u = a + q := h; omega)
-  · rw [if_pos (show u = a + (u - a) by ring)]
+  · rw [ite_eq_left (show u = a + (u - a) by ring)]
 
 /-- The height renewal density `U(u) = ∑_k F^{*k}(u)`, where `F = hold.map snd`. -/
 noncomputable def renewalHeight (u : ℤ) : ℝ≥0∞ :=
@@ -941,18 +941,18 @@ noncomputable def renewalHeight (u : ℤ) : ℝ≥0∞ :=
 /-- The height marginal after `k` steps equals the fiber sum of `iidSum hold k`. -/
 theorem iidSum_holdSnd_apply (k : ℕ) (u : ℤ) :
     (iidSum (hold.map Prod.snd) k) u = ∑' j : ℕ, iidSum hold k (j, u) := by
-  rw [← iidSum_map hold Prod.snd rfl (fun _ _ => rfl) k, PMF.map_apply, ENNReal.tsum_prod']
+  rw [← iidSum_map hold Prod.snd rfl (fun _ _ => rfl) k, PMF.map_apply, tsum_prod']
   refine tsum_congr fun j => ?_
-  refine (tsum_eq_single u (fun l hl => if_neg (fun h => ?_))).trans ?_
+  refine (tsum_eq_single u (fun l hl => ite_eq_right (fun h => ?_))).trans ?_
   · exact hl h.symm
-  · rw [if_pos rfl]
+  · rw [ite_eq_left rfl]
 
 /-- Negative height levels carry no renewal mass. -/
 theorem renewalHeight_zero_of_neg {u : ℤ} (hu : u < 0) : renewalHeight u = 0 := by
   show (∑' k : ℕ, (iidSum (hold.map Prod.snd) k) u) = 0
-  refine ENNReal.tsum_eq_zero.mpr fun k => ?_
+  refine tsum_eq_zero_iff.mpr fun k => ?_
   rw [iidSum_holdSnd_apply]
-  refine ENNReal.tsum_eq_zero.mpr fun j => ?_
+  refine tsum_eq_zero_iff.mpr fun j => ?_
   refine iidSum_hold_snd_zero k (j, u) ?_
   have : (0 : ℤ) ≤ 3 * (k : ℤ) := by positivity
   omega
@@ -975,14 +975,14 @@ theorem renewalHeight_eq (u : ℤ) :
           tsum_congr hstep
       _ = ∑' a : ℤ, ∑' k : ℕ,
             (hold.map Prod.snd) a * (iidSum (hold.map Prod.snd) k) (u - a) :=
-          ENNReal.tsum_comm
+          tsum_comm
       _ = ∑' a : ℤ, (hold.map Prod.snd) a * renewalHeight (u - a) := by
           refine tsum_congr fun a => ?_
           rw [show renewalHeight (u - a)
               = ∑' k : ℕ, (iidSum (hold.map Prod.snd) k) (u - a) from rfl]
           exact ENNReal.tsum_mul_left
   rw [show renewalHeight u = ∑' k : ℕ, (iidSum (hold.map Prod.snd) k) u from rfl,
-    tsum_eq_zero_add' ENNReal.summable, iidSum_zero, PMF.pure_apply]
+    tsum_eq_zero_add' CompleteLattice.summable, iidSum_zero, PMF.pure_apply]
   exact congr_arg₂ (· + ·) (by congr) htail
 
 /-- **Renewal density per level is `≤ 1`.**  Strong induction on the (nonnegative)
@@ -1015,18 +1015,18 @@ theorem renewalHeight_le_one (u : ℤ) : renewalHeight u ≤ 1 := by
           _ = (hold.map Prod.snd) a := mul_one _
     have hsum : (∑' a : ℤ, (hold.map Prod.snd) a * renewalHeight ((n : ℤ) - a)) ≤ 1 := by
       calc (∑' a : ℤ, (hold.map Prod.snd) a * renewalHeight ((n : ℤ) - a))
-          ≤ ∑' a : ℤ, (hold.map Prod.snd) a := ENNReal.tsum_le_tsum hbody
+          ≤ ∑' a : ℤ, (hold.map Prod.snd) a := tsum_le_tsum hbody
         _ = 1 := (hold.map Prod.snd).tsum_coe
     by_cases hn0 : (n : ℤ) = 0
-    · rw [if_pos hn0]
+    · rw [ite_eq_left hn0]
       have hz : (∑' a : ℤ, (hold.map Prod.snd) a * renewalHeight ((n : ℤ) - a)) = 0 := by
-        refine ENNReal.tsum_eq_zero.mpr fun a => ?_
+        refine tsum_eq_zero_iff.mpr fun a => ?_
         by_cases hFa : (hold.map Prod.snd) a = 0
         · rw [hFa, zero_mul]
         · have ha3 : 3 ≤ a := holdSnd_support_ge hFa
           rw [renewalHeight_zero_of_neg (by omega), mul_zero]
       rw [hz, add_zero]
-    · rw [if_neg hn0, zero_add]
+    · rw [ite_eq_right hn0, zero_add]
       exact hsum
 
 /-- **Renewal mass per height level is `≤ 1`** (the strictly-increasing-heights
@@ -1038,7 +1038,7 @@ theorem renewal_level_le_one (u : ℤ) :
     calc (∑' j : ℕ, renewalMass (j, u))
         = ∑' j : ℕ, ∑' k : ℕ, iidSum hold k (j, u) := by
           refine tsum_congr fun j => ?_; rw [renewalMass]
-      _ = ∑' k : ℕ, ∑' j : ℕ, iidSum hold k (j, u) := ENNReal.tsum_comm
+      _ = ∑' k : ℕ, ∑' j : ℕ, iidSum hold k (j, u) := tsum_comm
       _ = ∑' k : ℕ, (iidSum (hold.map Prod.snd) k) u :=
           tsum_congr fun k => (iidSum_holdSnd_apply k u).symm
   rw [hrw]; exact renewalHeight_le_one u
@@ -1052,11 +1052,11 @@ theorem iidSum_one_apply (p : ℕ × ℤ) : iidSum hold 1 p = hold p := by
         = if p = d then 1 else 0 := by
     intro d
     rw [tsum_eq_single (0 : ℕ × ℤ)
-      (fun q hq => by rw [PMF.pure_apply, if_neg hq, ite_self]), add_zero,
-      PMF.pure_apply, if_pos rfl]
+      (fun q hq => by rw [PMF.pure_apply, ite_eq_right hq, ite_self]), add_zero,
+      PMF.pure_apply, ite_eq_left rfl]
   rw [tsum_congr fun d => by rw [hinner d]]
-  rw [tsum_eq_single p (fun d hd => by rw [if_neg (fun h => hd h.symm), mul_zero]),
-    if_pos rfl, mul_one]
+  rw [tsum_eq_single p (fun d hd => by rw [ite_eq_right (fun h => hd h.symm), mul_zero]),
+    ite_eq_left rfl, mul_one]
 
 /-! ### Single-step height Chernoff and the explicit overshoot radius `Y` (node X11)
 
@@ -1209,8 +1209,8 @@ theorem hasSum_int_level_geom (s : ℕ) :
     funext k
     simp only [Function.comp_apply, Equiv.subLeft_apply]
     by_cases hk : 0 ≤ k
-    · rw [if_pos (by omega), if_pos hk]; congr 1; push_cast; ring
-    · rw [if_neg (by omega), if_neg hk]
+    · rw [ite_eq_left (by omega), ite_eq_left hk]; congr 1; push_cast; ring
+    · rw [ite_eq_right (by omega), ite_eq_right hk]
   rw [hfun]
   have hnat : HasSum (fun n : ℕ =>
         if 0 ≤ ((n : ℤ)) then Real.exp (-(1 / 20) * (150 + (((n : ℤ)) : ℝ))) else 0)
@@ -1221,16 +1221,16 @@ theorem hasSum_int_level_geom (s : ℕ) :
           if 0 ≤ ((n : ℤ)) then Real.exp (-(1 / 20) * (150 + (((n : ℤ)) : ℝ))) else 0)
         = fun n : ℕ => Real.exp (-(1 / 20) * 150) * Real.exp (-(1 / 20)) ^ n := by
       funext n
-      rw [if_pos (by positivity), ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [ite_eq_left (by positivity), ← Real.exp_nat_mul, ← Real.exp_add]
       congr 1; push_cast; ring
     rw [hrw]; exact hgeo
   have hneg : HasSum (fun n : ℕ =>
-        if 0 ≤ (-((n : ℤ) + 1)) then Real.exp (-(1 / 20) * (150 + ((-((n : ℤ) + 1)) : ℝ))) else 0)
+        if 0 ≤ (-((n : ℤ) + 1)) then Real.exp (-(1 / 20) * (150 + (((-((n : ℤ) + 1) : ℤ)) : ℝ))) else 0)
       0 := by
     have hz : (fun n : ℕ =>
-          if 0 ≤ (-((n : ℤ) + 1)) then Real.exp (-(1 / 20) * (150 + ((-((n : ℤ) + 1)) : ℝ))) else 0)
+          if 0 ≤ (-((n : ℤ) + 1)) then Real.exp (-(1 / 20) * (150 + (((-((n : ℤ) + 1) : ℤ)) : ℝ))) else 0)
         = fun _ : ℕ => (0 : ℝ) := by
-      funext n; rw [if_neg (by omega)]
+      funext n; rw [ite_eq_right (by omega)]
     rw [hz]; exact hasSum_zero
   have hcombine := HasSum.of_nat_of_neg_add_one
     (f := fun k : ℤ => if 0 ≤ k then Real.exp (-(1 / 20) * (150 + (k : ℝ))) else 0)
@@ -1277,10 +1277,10 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
       ≤ ∑' e : ℕ × ℤ, if (s : ℤ) + 150 ≤ e.2
           then (∑' p : ℕ × ℤ, (if p.2 ≤ (s : ℤ) then renewalMass p else 0)
             * ∑' d : ℕ × ℤ, (if e = p + d then hold d else 0)) else 0 := by
-    refine ENNReal.tsum_le_tsum fun e => ?_
+    refine tsum_le_tsum fun e => ?_
     by_cases he : (s : ℤ) + 150 ≤ e.2
-    · rw [if_pos he, if_pos he]; exact fpDist_le_renewal_conv s e
-    · rw [if_neg he, if_neg he]
+    · rw [ite_eq_left he, ite_eq_left he]; exact fpDist_le_renewal_conv s e
+    · rw [ite_eq_right he, ite_eq_right he]
   -- Step 2: swap the endpoint sum inward
   have hswap : (∑' e : ℕ × ℤ, if (s : ℤ) + 150 ≤ e.2
         then (∑' p : ℕ × ℤ, (if p.2 ≤ (s : ℤ) then renewalMass p else 0)
@@ -1296,11 +1296,11 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
               else 0) := by
       refine tsum_congr fun e => ?_
       by_cases he : (s : ℤ) + 150 ≤ e.2
-      · rw [if_pos he]
+      · rw [ite_eq_left he]
         refine tsum_congr fun p => ?_
         rw [← ENNReal.tsum_mul_left]
-        exact tsum_congr fun d => (if_pos he).symm
-      · simp only [if_neg he, tsum_zero]
+        exact tsum_congr fun d => (ite_eq_left he).symm
+      · simp only [ite_eq_right he, tsum_zero]
     have e2 : (∑' e : ℕ × ℤ, ∑' p : ℕ × ℤ, ∑' d : ℕ × ℤ,
             (if (s : ℤ) + 150 ≤ e.2
               then (if p.2 ≤ (s : ℤ) then renewalMass p else 0) * (if e = p + d then hold d else 0)
@@ -1309,8 +1309,8 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
             (if (s : ℤ) + 150 ≤ e.2
               then (if p.2 ≤ (s : ℤ) then renewalMass p else 0) * (if e = p + d then hold d else 0)
               else 0) := by
-      rw [ENNReal.tsum_comm]
-      exact tsum_congr fun p => ENNReal.tsum_comm
+      rw [tsum_comm]
+      exact tsum_congr fun p => tsum_comm
     have e3 : (∑' p : ℕ × ℤ, ∑' d : ℕ × ℤ, ∑' e : ℕ × ℤ,
             (if (s : ℤ) + 150 ≤ e.2
               then (if p.2 ≤ (s : ℤ) then renewalMass p else 0) * (if e = p + d then hold d else 0)
@@ -1320,8 +1320,8 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
       refine tsum_congr fun p => ?_
       rw [← ENNReal.tsum_mul_left]
       refine tsum_congr fun d => ?_
-      rw [tsum_eq_single (p + d) (fun e' he' => by rw [if_neg he', mul_zero, ite_self]),
-        if_pos rfl, mul_ite, mul_zero]
+      rw [tsum_eq_single (p + d) (fun e' he' => by rw [ite_eq_right he', mul_zero, ite_self]),
+        ite_eq_left rfl, mul_ite, mul_zero]
     rw [e1, e2, e3]
   -- now bound the swapped sum
   refine le_trans (hstep1.trans_eq hswap) ?_
@@ -1330,14 +1330,14 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
         * ∑' d : ℕ × ℤ, (if (s : ℤ) + 150 ≤ (p + d).2 then hold d else 0))
       ≤ ∑' p : ℕ × ℤ, (if p.2 ≤ (s : ℤ) then renewalMass p else 0)
           * (ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (p.2 : ℝ)))) * C) := by
-    refine ENNReal.tsum_le_tsum fun p => ?_
+    refine tsum_le_tsum fun p => ?_
     gcongr
     have hcond : (∑' d : ℕ × ℤ, (if (s : ℤ) + 150 ≤ (p + d).2 then hold d else 0))
         = ∑' d : ℕ × ℤ, (if (s : ℤ) + 150 - p.2 ≤ d.2 then hold d else 0) := by
       refine tsum_congr fun d => ?_
       by_cases hc : (s : ℤ) + 150 ≤ (p + d).2
-      · rw [if_pos hc, if_pos (by simp only [Prod.snd_add] at hc ⊢; omega)]
-      · rw [if_neg hc, if_neg (by simp only [Prod.snd_add] at hc ⊢; omega)]
+      · rw [ite_eq_left hc, ite_eq_left (by simp only [Prod.snd_add] at hc ⊢; omega)]
+      · rw [ite_eq_right hc, ite_eq_right (by simp only [Prod.snd_add] at hc ⊢; omega)]
     rw [hcond, hC]
     refine (holdStep_height_tail ((s : ℤ) + 150 - p.2)).trans_eq ?_
     congr 2
@@ -1360,22 +1360,22 @@ theorem fpDist_height_tail_le_sixteenth_sharp (s : ℕ) :
           * ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (p.2 : ℝ)))))
         = ∑' u : ℤ, ∑' j : ℕ, (if ((j, u) : ℕ × ℤ).2 ≤ (s : ℤ) then renewalMass (j, u) else 0)
             * ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - ((u : ℝ))))) := by
-      rw [ENNReal.tsum_prod']; exact ENNReal.tsum_comm
+      rw [tsum_prod']; exact tsum_comm
     rw [hgroup]
-    refine ENNReal.tsum_le_tsum fun u => ?_
+    refine tsum_le_tsum fun u => ?_
     rw [ENNReal.tsum_mul_right]
     by_cases hu : u ≤ (s : ℤ)
     · have hle : (∑' j : ℕ, (if ((j, u) : ℕ × ℤ).2 ≤ (s : ℤ) then renewalMass (j, u) else 0))
           ≤ 1 := by
-        simp only [if_pos hu]; exact renewal_level_le_one u
+        simp only [ite_eq_left hu]; exact renewal_level_le_one u
       calc (∑' j : ℕ, (if ((j, u) : ℕ × ℤ).2 ≤ (s : ℤ) then renewalMass (j, u) else 0))
             * ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (u : ℝ))))
           ≤ 1 * ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (u : ℝ)))) := by gcongr
         _ = ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (u : ℝ)))) := one_mul _
         _ = if u ≤ (s : ℤ)
               then ENNReal.ofReal (Real.exp (-(1 / 20) * ((s : ℝ) + 150 - (u : ℝ)))) else 0 :=
-            (if_pos hu).symm
-    · simp only [if_neg hu, tsum_zero, zero_mul, le_refl]
+            (ite_eq_left hu).symm
+    · simp only [ite_eq_right hu, tsum_zero, zero_mul, le_refl]
   refine le_trans (mul_le_mul_right hstep5 C) ?_
   -- Step 6: geometric sum
   refine le_trans (mul_le_mul_right (geom_level_sum_le s) C) ?_
@@ -2462,14 +2462,14 @@ theorem fpDist_location_bound_core (c6 C6 γ C7 K : ℝ)
         = if p.1 ≤ j then hold (j - p.1, l - p.2) else 0 := by
     intro p
     by_cases hp : p.1 ≤ j
-    · rw [if_pos hp, tsum_eq_single ((j - p.1, l - p.2) : ℕ × ℤ) ?_, if_pos ?_]
+    · rw [ite_eq_left hp, tsum_eq_single ((j - p.1, l - p.2) : ℕ × ℤ) ?_, ite_eq_left ?_]
       · apply Prod.ext
         · show j = p.1 + (j - p.1)
           omega
         · show l = p.2 + (l - p.2)
           ring
       · intro d hd
-        rw [if_neg]
+        rw [ite_eq_right]
         intro he
         apply hd
         have h1 : j = p.1 + d.1 := congrArg Prod.fst he
@@ -2482,9 +2482,9 @@ theorem fpDist_location_bound_core (c6 C6 γ C7 K : ℝ)
         · show d2 = l - p.2
           simp only at h2
           omega
-    · rw [if_neg hp]
-      refine ENNReal.tsum_eq_zero.mpr fun d => ?_
-      rw [if_neg]
+    · rw [ite_eq_right hp]
+      refine tsum_eq_zero_iff.mpr fun d => ?_
+      rw [ite_eq_right]
       intro he
       apply hp
       have h1 : j = p.1 + d.1 := congrArg Prod.fst he
@@ -2500,7 +2500,7 @@ theorem fpDist_location_bound_core (c6 C6 γ C7 K : ℝ)
         have := Finset.mem_range.mp hp1
         omega
       have h2 := (Finset.mem_Icc.mp hp2).2
-      rw [if_pos h2, if_pos h1]
+      rw [ite_eq_left h2, ite_eq_left h1]
     · intro p hp
       by_cases h1 : p.1 ≤ j
       · by_cases h2 : p.2 ≤ (s : ℤ)
@@ -2510,8 +2510,8 @@ theorem fpDist_location_bound_core (c6 C6 γ C7 K : ℝ)
             exact hp (Finset.mem_product.mpr
               ⟨Finset.mem_range.mpr (by omega), Finset.mem_Icc.mpr ⟨h3, h2⟩⟩)
           rw [renewalMass_zero_of_snd_neg h3, ite_self, zero_mul]
-        · rw [if_neg h2, zero_mul]
-      · rw [if_neg h1, mul_zero]
+        · rw [ite_eq_right h2, zero_mul]
+      · rw [ite_eq_right h1, mul_zero]
   have hfp : fpDist s (j, l) ≤ ∑ p ∈ F, renewalMass p * hold (j - p.1, l - p.2) :=
     hred ▸ fpDist_le_renewal_conv s (j, l)
   -- ── Step 2: pass to real numbers ──
@@ -2782,7 +2782,7 @@ theorem hasSum_int_shift_exp {c : ℝ} (hc : 0 < c) (s : ℕ) :
     rwa [← div_eq_mul_inv] at h
   have hneg : HasSum (fun n : ℕ => f (-(↑n + 1))) 0 := by
     have h0 : (fun n : ℕ => f (-(↑n + 1))) = fun _ => (0 : ℝ) := by
-      funext n; rw [hf]; dsimp only; rw [if_neg (by omega)]
+      funext n; rw [hf]; dsimp only; rw [ite_eq_right (by omega)]
     rw [h0]; exact hasSum_zero
   have hnat : HasSum (fun n : ℕ => f (n : ℤ)) (Real.exp (-c) / (1 - Real.exp (-c))) := by
     have h2 : HasSum (fun n : ℕ => f (((n + (s + 1) : ℕ)) : ℤ))
@@ -2790,12 +2790,12 @@ theorem hasSum_int_shift_exp {c : ℝ} (hc : 0 < c) (s : ℕ) :
       have he : (fun n : ℕ => f (((n + (s + 1) : ℕ)) : ℤ))
           = fun n : ℕ => Real.exp (-c) * Real.exp (-c) ^ n := by
         funext n; rw [hf]; dsimp only
-        rw [if_pos (by push_cast; omega), ← Real.exp_nat_mul, ← Real.exp_add]
+        rw [ite_eq_left (by push_cast; omega), ← Real.exp_nat_mul, ← Real.exp_add]
         congr 1; push_cast; ring
       rw [he]; exact hgeom
     have hfront : ∑ i ∈ Finset.range (s + 1), f (i : ℤ) = 0 := by
       apply Finset.sum_eq_zero; intro i hi; rw [hf]; dsimp only
-      rw [if_neg (by have := Finset.mem_range.mp hi; omega)]
+      rw [ite_eq_right (by have := Finset.mem_range.mp hi; omega)]
     rw [← hasSum_nat_add_iff' (s + 1)]
     simpa [hfront] using h2
   simpa using hnat.of_nat_of_neg_add_one hneg
@@ -2830,13 +2830,13 @@ theorem fpDist_col_le_core (c C : ℝ) (hc : 0 < c) (hC : 0 < C)
       ≤ A * (if (s : ℤ) < l then Real.exp (-c * ((l : ℝ) - (s : ℝ))) else 0) := by
     intro l
     by_cases hl : (s : ℤ) < l
-    · rw [if_pos hl, hA, hG]
+    · rw [ite_eq_left hl, hA, hG]
       calc (fpDist s (j, l)).toReal
           ≤ C * (Real.exp (-c * ((l : ℝ) - (s : ℝ))) / Real.sqrt (1 + (s : ℝ)))
               * Gweight (1 + (s : ℝ)) (c * ((j : ℝ) - (s : ℝ) / 4)) := hbound s j l
         _ = C * Gweight (1 + (s : ℝ)) (c * ((j : ℝ) - (s : ℝ) / 4)) / Real.sqrt (1 + (s : ℝ))
               * Real.exp (-c * ((l : ℝ) - (s : ℝ))) := by ring
-    · rw [if_neg hl, mul_zero]
+    · rw [ite_eq_right hl, mul_zero]
       have h0 : fpDist s (j, l) = 0 := by
         by_contra h
         exact hl (fpDist_support_snd_gt s (j, l) (by rwa [PMF.mem_support_iff]))
@@ -2909,12 +2909,12 @@ theorem hasSum_nat_tail_exp {γ : ℝ} (hγ : 0 < γ) (m : ℕ) (a : ℝ) :
   have h2 : HasSum (fun k : ℕ => f (k + (m + 1))) (E / (1 - Real.exp (-γ))) := by
     have he : (fun k : ℕ => f (k + (m + 1))) = fun k : ℕ => E * Real.exp (-γ) ^ k := by
       funext k; rw [hf]; dsimp only
-      rw [if_pos (by omega), hE, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [ite_eq_left (by omega), hE, ← Real.exp_nat_mul, ← Real.exp_add]
       congr 1; push_cast; ring
     rw [he]; exact hgeom
   have hfront : ∑ i ∈ Finset.range (m + 1), f i = 0 := by
     apply Finset.sum_eq_zero; intro i hi; rw [hf]; dsimp only
-    rw [if_neg (by have := Finset.mem_range.mp hi; omega)]
+    rw [ite_eq_right (by have := Finset.mem_range.mp hi; omega)]
   rw [← hasSum_nat_add_iff' (m + 1)]
   simpa [hfront] using h2
 
@@ -3002,7 +3002,7 @@ theorem gaussExp_col_tail {c C' θ : ℝ} (hc : 0 < c) (hC' : 0 ≤ C')
               + Real.exp (-a₁ * ((j : ℝ) - (s : ℝ) / 4))) else 0) := by
     intro j
     by_cases hj : m < j
-    · rw [if_pos hj, if_pos hj]
+    · rw [ite_eq_left hj, ite_eq_left hj]
       set X : ℝ := (j : ℝ) - (s : ℝ) / 4 with hX
       have hjm : (m : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast hj
       have hXx₀ : x₀ ≤ X := by rw [hX, hx₀def]; linarith
@@ -3053,16 +3053,16 @@ theorem gaussExp_col_tail {c C' θ : ℝ} (hc : 0 < c) (hC' : 0 ≤ C')
                 = C' * (Real.exp (θ * (j : ℝ)) * Real.exp (-γ₂ * X)
                       + Real.exp (θ * (j : ℝ)) * Real.exp (-c * X)) := by ring
             rw [expand, hfold₂, hfold₁]; ring
-    · rw [if_neg hj, if_neg hj]
+    · rw [ite_eq_right hj, ite_eq_right hj]
   have hfnn : ∀ j : ℕ, 0 ≤ (if m < j then
       Real.exp (θ * (j : ℝ)) * (C' * (Gweight t (c * ((j : ℝ) - (s : ℝ) / 4))
           / Real.sqrt t)) else 0) := by
     intro j
     by_cases hj : m < j
-    · rw [if_pos hj]
+    · rw [ite_eq_left hj]
       exact mul_nonneg (Real.exp_pos _).le
         (mul_nonneg hC' (div_nonneg (Gweight_nonneg _ _) (Real.sqrt_nonneg _)))
-    · rw [if_neg hj]
+    · rw [ite_eq_right hj]
   have hsummf : Summable (fun j : ℕ => if m < j then
       Real.exp (θ * (j : ℝ)) * (C' * (Gweight t (c * ((j : ℝ) - (s : ℝ) / 4))
           / Real.sqrt t)) else 0) :=

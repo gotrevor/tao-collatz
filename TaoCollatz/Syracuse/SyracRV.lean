@@ -115,7 +115,7 @@ theorem syracZ_map_cast {k n : ℕ} (hkn : k ≤ n) :
     have hik : i < k := by omega
     have hin : i < n := lt_of_lt_of_le hik hkn
     unfold preNat
-    rw [dif_pos hik, dif_pos hin]
+    rw [dite_eq_left hik, dite_eq_left hin]
     show a (Fin.castLE hkn ⟨i, hik⟩) = a ⟨i, hin⟩
     congr 1
   -- truncation: `φ (F_n a) = F_k (a ∘ castLE)`.
@@ -163,13 +163,13 @@ private theorem pre_succ_tail {n : ℕ} (a : Fin (n + 1) → ℕ) (m : ℕ) :
     pre a (m + 1) = a 0 + pre (Fin.tail a) m := by
   rw [pre_eq_sum_preNat, pre_eq_sum_preNat, Finset.sum_range_succ']
   have h0 : preNat a 0 = a 0 := by
-    unfold preNat; rw [dif_pos (Nat.succ_pos n)]; rfl
+    unfold preNat; rw [dite_eq_left (Nat.succ_pos n)]; rfl
   have hshift : ∀ i ∈ Finset.range m, preNat a (i + 1) = preNat (Fin.tail a) i := by
     intro i _
     unfold preNat Fin.tail
     by_cases hi : i < n
-    · rw [dif_pos (by omega : i + 1 < n + 1), dif_pos hi]; rfl
-    · rw [dif_neg (by omega : ¬ i + 1 < n + 1), dif_neg hi]
+    · rw [dite_eq_left (by omega : i + 1 < n + 1), dite_eq_left hi]; rfl
+    · rw [dite_eq_right (by omega : ¬ i + 1 < n + 1), dite_eq_right hi]
   rw [Finset.sum_congr rfl hshift, h0, add_comm]
 
 /-- **Head-peel of the (1.26) offset (algebraic core of Lemma 1.12).** In `ZMod (3ⁿ⁺¹)`,
@@ -214,7 +214,7 @@ private theorem geom_fold {P : ℕ} (hP : 0 < P) (g : ℕ → ℝ≥0∞)
     | succ k ih => rw [Nat.succ_mul, add_right_comm, hper, ih]
   rw [← (Nat.divModEquiv P).symm.tsum_eq (fun a => (2⁻¹ : ℝ≥0∞) ^ a * g a)]
   simp only [Nat.divModEquiv_symm_apply]
-  rw [ENNReal.tsum_prod']
+  rw [tsum_prod']
   have hinner : ∀ k : ℕ,
       (∑' r : Fin P, (2⁻¹ : ℝ≥0∞) ^ (k * P + (r : ℕ)) * g (k * P + (r : ℕ)))
         = ((2⁻¹ : ℝ≥0∞) ^ P) ^ k * ∑ r ∈ Finset.range P, (2⁻¹ : ℝ≥0∞) ^ r * g r := by
@@ -240,8 +240,8 @@ private theorem geom_fold_geomHalf {P : ℕ} (hP : 0 < P) (f : ℕ → ℝ≥0�
     apply tsum_congr; intro a0
     rw [geomHalf_apply]
     by_cases h0 : a0 = 0
-    · rw [if_pos h0, if_pos h0, zero_mul]
-    · rw [if_neg h0, if_neg h0]
+    · rw [ite_eq_left h0, ite_eq_left h0, zero_mul]
+    · rw [ite_eq_right h0, ite_eq_right h0]
   have hstep2 : (∑' b : ℕ, (2⁻¹ : ℝ≥0∞) ^ (b + 1) * f (b + 1))
       = 2⁻¹ * ∑' b : ℕ, (2⁻¹ : ℝ≥0∞) ^ b * f (b + 1) := by
     rw [← ENNReal.tsum_mul_left]
@@ -436,7 +436,7 @@ private theorem syracZ_fiber (n : ℕ) (a0 : ℕ) (x : ZMod (3 ^ (n + 1))) :
       exact hval
   -- Turn the pointwise equivalence into the tsum identity.
   by_cases hg : m % 3 = 1
-  · rw [if_pos hg, syracZ, PMF.map_apply]
+  · rw [ite_eq_left hg, syracZ, PMF.map_apply]
     apply tsum_congr
     intro w
     have hiff : (x = ∑ j ∈ Finset.range (n + 1),
@@ -448,16 +448,16 @@ private theorem syracZ_fiber (n : ℕ) (a0 : ℕ) (x : ZMod (3 ^ (n + 1))) :
       rw [hequiv w]; simp only [hg, true_and]
     by_cases hc : (((m - 1) / 3 : ℕ) : ZMod (3 ^ n))
         = ∑ j ∈ Finset.range n, (3 : ZMod (3 ^ n)) ^ j * (2 : ZMod (3 ^ n))⁻¹ ^ pre w (j + 1)
-    · rw [if_pos (hiff.mpr hc), if_pos hc, mul_one]
-    · rw [if_neg (fun h => hc (hiff.mp h)), if_neg hc, mul_zero]
-  · rw [if_neg hg]
-    rw [ENNReal.tsum_eq_zero.mpr]
+    · rw [ite_eq_left (hiff.mpr hc), ite_eq_left hc, mul_one]
+    · rw [ite_eq_right (fun h => hc (hiff.mp h)), ite_eq_right hc, mul_zero]
+  · rw [ite_eq_right hg]
+    rw [tsum_eq_zero_iff.mpr]
     intro w
     have hfalse : ¬ (x = ∑ j ∈ Finset.range (n + 1),
         (3 : ZMod (3 ^ (n + 1))) ^ j
           * (2 : ZMod (3 ^ (n + 1)))⁻¹ ^ pre (Fin.cons a0 w) (j + 1)) := by
       rw [hequiv w]; simp only [hg, false_and, not_false_iff]
-    rw [if_neg hfalse, mul_zero]
+    rw [ite_eq_right hfalse, mul_zero]
 
 -- RATIFY-DRIFT: the "divide by 3" step of Lemma 1.12 is spelled in ℕ
 -- (`(2^a · x.val - 1) / 3`, exact under the guard `(2^a · x.val) % 3 = 1`) rather than
@@ -493,8 +493,8 @@ theorem syracZ_recursion (n : ℕ) (x : ZMod (3 ^ (n + 1))) :
       intro v
       by_cases hc : x = ∑ j ∈ Finset.range (n + 1),
           (3 : ZMod (3 ^ (n + 1))) ^ j * (2 : ZMod (3 ^ (n + 1)))⁻¹ ^ pre v (j + 1)
-      · rw [if_pos hc, if_pos hc, mul_one]
-      · rw [if_neg hc, if_neg hc, mul_zero]
+      · rw [ite_eq_left hc, ite_eq_left hc, mul_one]
+      · rw [ite_eq_right hc, ite_eq_right hc, mul_zero]
     rw [h1, PMF.tsum_iid_succ_mul geomHalf n
       (fun v => if x = ∑ j ∈ Finset.range (n + 1),
           (3 : ZMod (3 ^ (n + 1))) ^ j * (2 : ZMod (3 ^ (n + 1)))⁻¹ ^ pre v (j + 1)
@@ -522,7 +522,7 @@ theorem syracZ_recursion (n : ℕ) (x : ZMod (3 ^ (n + 1))) :
       exact this
     by_cases hga : (2 ^ a * x.val) % 3 = 1
     · have hgaP : (2 ^ (a + P) * x.val) % 3 = 1 := by rw [hg_eq]; exact hga
-      rw [if_pos hga, if_pos hgaP]
+      rw [ite_eq_left hga, ite_eq_left hgaP]
       congr 1
       -- arg equality: `(2^{a+P}x.val−1)/3 ≡ (2^{a}x.val−1)/3 (mod 3ⁿ)`.
       have : NeZero (3 ^ (n + 1)) := ⟨by positivity⟩
@@ -548,7 +548,7 @@ theorem syracZ_recursion (n : ℕ) (x : ZMod (3 ^ (n + 1))) :
       rw [map_natCast, map_natCast] at h3
       exact h3
     · have hgaP : ¬ (2 ^ (a + P) * x.val) % 3 = 1 := by rw [hg_eq]; exact hga
-      rw [if_neg hga, if_neg hgaP]
+      rw [ite_eq_right hga, ite_eq_right hgaP]
   rw [hmain, geom_fold_geomHalf hPpos f hper]
   congr 1
   apply Finset.sum_congr rfl
@@ -568,7 +568,7 @@ theorem pre_comp_rev {n : ℕ} (a : Fin n → ℕ) {m : ℕ} (hm : m ≤ n) :
     have hin : i < n := lt_of_lt_of_le hi hm
     have hni : n - 1 - i < n := by omega
     unfold preNat
-    rw [dif_pos hin, dif_pos hni]
+    rw [dite_eq_left hin, dite_eq_left hni]
     show a (Fin.rev ⟨i, hin⟩) = a ⟨n - 1 - i, hni⟩
     congr 1
     apply Fin.ext
@@ -599,12 +599,12 @@ theorem iid_map_rev {α : Type*} (p : PMF α) (n : ℕ) :
   classical
   ext v
   rw [PMF.map_apply, tsum_eq_single (v ∘ Fin.rev)]
-  · rw [if_pos, PMF.iid_apply_eq_prod, PMF.iid_apply_eq_prod]
+  · rw [ite_eq_left, PMF.iid_apply_eq_prod, PMF.iid_apply_eq_prod]
     · exact Fintype.prod_equiv Fin.revPerm _ _ (fun i => by
         rw [Function.comp_apply, Fin.revPerm_apply])
     · funext i; show v i = v (Fin.rev (Fin.rev i)); rw [Fin.rev_rev]
   · intro a ha
-    rw [if_neg]
+    rw [ite_eq_right]
     intro heq
     apply ha
     funext i

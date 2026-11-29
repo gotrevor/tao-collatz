@@ -138,7 +138,7 @@ theorem castedTerm_apply_eq_restricted (n k l : ℕ) (C T : ℝ) (h : k < n)
             a (Fin.cast (cutEq h) (Fin.natAdd (n - 1 - k) i))
           pre vt (k + 1) = l ∧ condWindowB (n - 1 - k) (k + 1) C l T vt) Y := by
   unfold castedTerm
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   exact cast_condDensW_apply_eq_restricted (n - 1 - k) (k + 1) n l (cutEq h)
     (condWindowB (n - 1 - k) (k + 1) C l T) Y
 
@@ -153,7 +153,7 @@ theorem pre_mono_length {n r s : ℕ} (a : Fin n → ℕ) (hrs : r ≤ s) :
 theorem pre_succ {n : ℕ} (a : Fin n → ℕ) (m : ℕ) (hm : m < n) :
     pre a (m + 1) = pre a m + a ⟨m, hm⟩ := by
   unfold pre
-  rw [Finset.sum_range_succ, dif_pos hm]
+  rw [Finset.sum_range_succ, dite_eq_left hm]
 
 /-- The full sum of a transported tail is the full sum minus the preceding head. -/
 theorem pre_cast_tail_eq_sub (j p n : ℕ) (e : j + p = n) (a : Fin n → ℕ) :
@@ -206,9 +206,9 @@ theorem castedTerm_apply_eq_pieceDensity (n k l : ℕ) (C T : ℝ) (Y : ZMod (3 
   · rw [castedTerm_apply_eq_restricted n k l C T h Y]
     congr 1
     funext a
-    simp only [mainPieceEvent, dif_pos h]
+    simp only [mainPieceEvent, dite_eq_left h]
   · unfold castedTerm
-    rw [dif_neg h]
+    rw [dite_eq_right h]
     simp [restrictedDensity, mainPieceEvent, h]
 
 /-- Corrected `Bₖ` events are disjoint: two distinct cuts cannot both straddle the same
@@ -305,16 +305,16 @@ theorem sum_restrictedDensity_eq_union {α β ι : Type*} [Fintype β] [Decidabl
   · simp only [hX, true_and]
     by_cases hex : ∃ i ∈ s, E i a
     · obtain ⟨i, hi, hEi⟩ := hex
-      rw [if_pos ⟨i, hi, hEi⟩, Finset.sum_eq_single i]
+      rw [ite_eq_left ⟨i, hi, hEi⟩, Finset.sum_eq_single i]
       · simp [hEi]
       · intro i' hi' hne
-        rw [if_neg]
+        rw [ite_eq_right]
         exact fun hEi' => hne (hdisj a i hi i' hi' hEi hEi').symm
       · exact fun hnot => (hnot hi).elim
-    · rw [if_neg hex]
+    · rw [ite_eq_right hex]
       apply Finset.sum_eq_zero
       intro i hi
-      rw [if_neg]
+      rw [ite_eq_right]
       exact fun hEi => hex ⟨i, hi, hEi⟩
   · simp [hX]
 
@@ -425,7 +425,7 @@ theorem mainPieceEvent_of (n k : ℕ) (C T : ℝ) (a : Fin n → ℕ) (hk : k < 
     · rw [hA]; exact hstop_hi
   -- assemble the dependent-if event
   unfold mainPieceEvent
-  rw [dif_pos hk]
+  rw [dite_eq_left hk]
   exact ⟨hA, hwindow, hstop⟩
 
 /-- `sufSum a 0 = 0`. -/
@@ -546,7 +546,7 @@ theorem pre_eq_fin_sum_castLE {n : ℕ} (a : Fin n → ℕ) {r : ℕ} (h : r ≤
     pre a r = ∑ i : Fin r, a (Fin.castLE h i) := by
   rw [pre, ← Fin.sum_univ_eq_sum_range (fun i => if hh : i < n then a ⟨i, hh⟩ else 0) r]
   refine Finset.sum_congr rfl (fun i _ => ?_)
-  rw [dif_pos (lt_of_lt_of_le i.isLt h)]
+  rw [dite_eq_left (lt_of_lt_of_le i.isLt h)]
   rfl
 
 /-- **Iterated-iid collapses to the base at length 1.** -/
@@ -667,9 +667,9 @@ theorem not_globalGood_pointwise_le (A : ℝ) (n : ℕ) (a : Fin n → ℕ) :
   have hSt2 : 0 ≤ ∑ i : Fin n, g2 i := Finset.sum_nonneg fun i _ => hg2i i
   have hSt3 : 0 ≤ ∑ r ∈ Finset.Icc 1 n, g3 r := Finset.sum_nonneg fun r _ => hg3r r
   by_cases hgg : globalGood A n a
-  · rw [if_pos hgg]
+  · rw [ite_eq_left hgg]
     exact add_nonneg (add_nonneg ht1 hSt2) hSt3
-  · rw [if_neg hgg]
+  · rw [ite_eq_right hgg]
     by_cases h1 : caThr (caConst A) n < (pre a n : ℝ)
     · by_cases h2 : ∀ i : Fin n, (a i : ℝ) ≤ 2 * caConst A * Real.log (n : ℝ)
       · -- G1, G2 hold ⇒ G3 must fail
@@ -679,7 +679,7 @@ theorem not_globalGood_pointwise_le (A : ℝ) (n : ℕ) (a : Fin n → ℕ) :
         push Not at h3
         obtain ⟨r, hr1, hrn, hr⟩ := h3
         have hmem : r ∈ Finset.Icc 1 n := Finset.mem_Icc.mpr ⟨hr1, hrn⟩
-        have hval : g3 r = P := by rw [hg3def]; dsimp only; rw [if_neg (not_le.mpr hr)]
+        have hval : g3 r = P := by rw [hg3def]; dsimp only; rw [ite_eq_right (not_le.mpr hr)]
         calc P = g3 r := hval.symm
           _ ≤ ∑ r ∈ Finset.Icc 1 n, g3 r := Finset.single_le_sum (fun r _ => hg3r r) hmem
           _ ≤ (t1 + ∑ i : Fin n, g2 i) + ∑ r ∈ Finset.Icc 1 n, g3 r :=
@@ -687,13 +687,13 @@ theorem not_globalGood_pointwise_le (A : ℝ) (n : ℕ) (a : Fin n → ℕ) :
       · -- G2 fails
         push Not at h2
         obtain ⟨i, hi⟩ := h2
-        have hval : g2 i = P := by rw [hg2def]; dsimp only; rw [if_neg (not_le.mpr hi)]
+        have hval : g2 i = P := by rw [hg2def]; dsimp only; rw [ite_eq_right (not_le.mpr hi)]
         calc P = g2 i := hval.symm
           _ ≤ ∑ i : Fin n, g2 i := Finset.single_le_sum (fun i _ => hg2i i) (Finset.mem_univ i)
           _ ≤ t1 + ∑ i : Fin n, g2 i := le_add_of_nonneg_left ht1
           _ ≤ (t1 + ∑ i : Fin n, g2 i) + ∑ r ∈ Finset.Icc 1 n, g3 r := le_add_of_nonneg_right hSt3
     · -- G1 fails
-      have hval : t1 = P := by rw [ht1def]; rw [if_neg h1]
+      have hval : t1 = P := by rw [ht1def]; rw [ite_eq_right h1]
       calc P = t1 := hval.symm
         _ ≤ t1 + ∑ i : Fin n, g2 i := le_add_of_nonneg_right hSt2
         _ ≤ (t1 + ∑ i : Fin n, g2 i) + ∑ r ∈ Finset.Icc 1 n, g3 r := le_add_of_nonneg_right hSt3
@@ -841,10 +841,10 @@ theorem g1_mass_le_at (A : ℝ) (hA : 0 < A) : ∀ n : ℕ, N_g1 A ≤ n →
       ≤ ∑' b : ℕ, if lam ≤ |(b : ℝ) - 2 * (n : ℕ)| then g b else 0 := by
     refine Summable.tsum_le_tsum (fun b => ?_) (hmask1 _ _) (hmask2 _ _)
     by_cases h : caThr C n < (b : ℝ)
-    · rw [if_pos h]; split
+    · rw [ite_eq_left h]; split
       · exact hg0 b
       · exact le_refl 0
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       push Not at h
       have hb : lam ≤ |(b : ℝ) - 2 * (n : ℕ)| := by
         have h1 : (b : ℝ) ≤ 2 * (n : ℝ) - lam := by rw [hlamdef]; linarith
@@ -852,7 +852,7 @@ theorem g1_mass_le_at (A : ℝ) (hA : 0 < A) : ∀ n : ℕ, N_g1 A ≤ n →
         calc lam ≤ 2 * (n : ℝ) - (b : ℝ) := h2
           _ = -((b : ℝ) - 2 * (n : ℕ)) := by ring
           _ ≤ |(b : ℝ) - 2 * (n : ℕ)| := neg_le_abs _
-      rw [if_pos hb]
+      rw [ite_eq_left hb]
   -- tail bound + split Gweight
   refine le_trans hdom (le_trans (geomHalf_tail_bound_explicit n lam hlam0) ?_)
   rw [Gweight, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / 400 * lam)]
@@ -947,16 +947,16 @@ theorem g2_mass_le_at (A : ℝ) : ∀ n : ℕ, N_g2 ≤ n → ∀ i : Fin n,
       ≤ ∑' b : ℕ, if lam ≤ |(b : ℝ) - 2 * (1 : ℕ)| then g b else 0 := by
     refine Summable.tsum_le_tsum (fun b => ?_) (hmask1 _ _) (hmask2 _ _)
     by_cases h : (b : ℝ) ≤ 2 * caConst A * Real.log (n : ℝ)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       split
       · exact hg0 b
       · exact le_refl 0
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       push Not at h
       have hb : lam ≤ |(b : ℝ) - 2 * (1 : ℕ)| := by
         have : lam < (b : ℝ) - 2 * (1 : ℕ) := by push_cast; rw [hlamdef]; linarith
         exact le_of_lt (lt_of_lt_of_le this (le_abs_self _))
-      rw [if_pos hb]
+      rw [ite_eq_left hb]
   -- tail bound + Gweight collapse
   have hxge : (2 : ℝ) ≤ 1 / 400 * lam := by linarith [hlamge]
   have htail : (∑' b : ℕ, if lam ≤ |(b : ℝ) - 2 * (1 : ℕ)| then g b else 0)
@@ -1052,17 +1052,17 @@ theorem g3_mass_le_at (A : ℝ) (hA : 0 < A) : ∀ n : ℕ, N_g3 ≤ n → ∀ r
       ≤ ∑' b : ℕ, if lam ≤ |(b : ℝ) - 2 * (r : ℕ)| then g b else 0 := by
     refine Summable.tsum_le_tsum (fun b => ?_) (hmask1 _ _) (hmask2 _ _)
     by_cases h : 2 * (r : ℝ) - lam ≤ (b : ℝ)
-    · rw [if_pos h]; split
+    · rw [ite_eq_left h]; split
       · exact hg0 b
       · exact le_refl 0
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       push Not at h
       have hb : lam ≤ |(b : ℝ) - 2 * (r : ℕ)| := by
         have h2 : lam ≤ 2 * (r : ℝ) - (b : ℝ) := by linarith
         calc lam ≤ 2 * (r : ℝ) - (b : ℝ) := h2
           _ = -((b : ℝ) - 2 * (r : ℕ)) := by ring
           _ ≤ |(b : ℝ) - 2 * (r : ℕ)| := neg_le_abs _
-      rw [if_pos hb]
+      rw [ite_eq_left hb]
   refine le_trans hdom (le_trans (geomHalf_tail_bound_explicit r lam hlam0) ?_)
   rw [Gweight, abs_of_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 400) hlam0)]
   -- exp term (from the `+ log n` part): exp(−λ/400) ≤ n^{−(A+3)}
@@ -1319,7 +1319,7 @@ theorem error_l1_high_bound_at (A : ℝ) (hA : 0 < A) :
     by_cases hgood : globalGood A n a
     · have hmain : mainEvent A n a := globalGood_subset_mainEvent A n a hTpos hgood
       simp [hmain, hgood]
-    · rw [if_neg hgood]
+    · rw [ite_eq_right hgood]
       by_cases hmain : mainEvent A n a
       · simp [hmain, ENNReal.toReal_nonneg]
       · simp [hmain]

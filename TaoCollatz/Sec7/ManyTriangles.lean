@@ -432,7 +432,7 @@ theorem encExpect_succ {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ) (ε : 
       PMF.expect_iid_succ hold T _ (h0 (T + 1) σ) (h1 (T + 1) σ)]
     refine tsum_congr fun d => ?_
     rw [hkey T (encStep F R g σ d)]
-    congr 1
+    refine congrArg ((hold d).toReal * ·) ?_
     refine congrArg _ (funext fun w => ?_)
     have hlist : List.ofFn (Fin.cons d w : Fin (T + 1) → ℕ × ℤ)
         = d :: List.ofFn w := by
@@ -502,7 +502,7 @@ theorem encExpect_of_count_ge {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ)
         unfold encStep
         split
         · dsimp only
-          rw [if_neg (by omega)]
+          rw [ite_eq_right (by omega)]
         · rfl
       rw [encVal, encVal, hbank, hmin]
     rw [tsum_congr fun d => by rw [hval d], tsum_mul_right, hold_tsum_toReal, one_mul]
@@ -544,13 +544,13 @@ theorem encExpect_anti {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ) (ε : 
       by_cases hq : 1 ≤ (p₁ + d).1 ∧ (p₁ + d).1 + g ≤ n / 2
           ∧ black n ξ ((p₁ + d).1 - 1) (p₁ + d).2 ∧ b₁ < (p₁ + d).2
       · -- encounter branch for both (same condition)
-        simp only [dif_pos hq]
+        simp only [dite_eq_left hq]
         refine IH _ _ rfl rfl rfl ?_ ?_
         · simpa using hcw
         · by_cases hcR : c₁ < R
           · simpa [hcR] using hcw
           · simpa [hcR] using hbk
-      · simp only [dif_neg hq]
+      · simp only [dite_eq_right hq]
         refine IH _ _ rfl rfl rfl ?_ ?_
         · simpa using hcw
         · simpa using hbk
@@ -644,19 +644,19 @@ theorem encExpect_normalize {n ξ : ℕ} (F : TriangleFamily n ξ) (R' g : ℕ) 
       by_cases hq : 1 ≤ (p₁ + d).1 ∧ (p₁ + d).1 + g ≤ n / 2
           ∧ black n ξ ((p₁ + d).1 - 1) (p₁ + d).2 ∧ b₁ < (p₁ + d).2
       · -- encounter for both (shared condition)
-        simp only [dif_pos hq]
+        simp only [dite_eq_left hq]
         refine IH _ _ rfl rfl (by dsimp only; omega) (by dsimp only; omega) ?_
         by_cases hcR : c₂ < R'
         · -- both bank: land in the right disjunct
           refine Or.inr ?_
           dsimp only
-          rw [if_pos (show c₂ + c < R' + c by omega), if_pos hcR]
+          rw [ite_eq_left (show c₂ + c < R' + c by omega), ite_eq_left hcR]
           omega
         · -- neither banks: the disjunction carries over
           dsimp only
-          rw [if_neg (show ¬ c₂ + c < R' + c by omega), if_neg hcR]
+          rw [ite_eq_right (show ¬ c₂ + c < R' + c by omega), ite_eq_right hcR]
           simpa using hbk
-      · simp only [dif_neg hq]
+      · simp only [dite_eq_right hq]
         refine IH _ _ rfl rfl (by dsimp only) (by dsimp only; omega) ?_
         dsimp only
         simpa using hbk
@@ -747,7 +747,7 @@ theorem encExpect_of_edge {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ) (ε
       have hs : encStep F R g σ d
           = ⟨σ.pos + d, σ.barrier, σ.count,
               σ.cumWhite + (if σ.pos + d ∈ whiteStrip n ξ then 1 else 0), σ.banked⟩ := by
-        rw [encStep, dif_neg hq]
+        rw [encStep, dite_eq_right hq]
       rw [hs, IH _ (by dsimp only; show n / 2 < σ.pos.1 + d.1 + g; omega)]
       rfl
     rw [tsum_congr fun d => by rw [hstep d], tsum_mul_right, hold_tsum_toReal, one_mul]
@@ -797,15 +797,15 @@ theorem encExpect_wander_le {n ξ : ℕ} (F : TriangleFamily n ξ) (R' g : ℕ) 
             ∧ black n ξ ((p + d).1 - 1) (p + d).2 ∧ b < (p + d).2 := hq
         set σ' := encStep F (R' + 1) g ⟨p, b, 0, w, 0⟩ d with hσ'
         have hcnt : σ'.count = 1 := by
-          rw [hσ', encStep, dif_pos hq']
+          rw [hσ', encStep, dite_eq_left hq']
         have hcw : w₀ ≤ σ'.cumWhite := by
-          rw [hσ', encStep, dif_pos hq']
+          rw [hσ', encStep, dite_eq_left hq']
           dsimp only
           omega
         have hbk : σ'.banked = σ'.cumWhite := by
-          rw [hσ', encStep, dif_pos hq']
+          rw [hσ', encStep, dite_eq_left hq']
           dsimp only
-          rw [if_pos (show (0 : ℕ) < R' + 1 by omega)]
+          rw [ite_eq_left (show (0 : ℕ) < R' + 1 by omega)]
         have hnorm := encExpect_normalize_init F (R' + 1) g ε hε T σ'
           (by rw [hcnt]; omega)
         refine le_max_of_le_right (le_trans hnorm ?_)
@@ -815,12 +815,12 @@ theorem encExpect_wander_le {n ξ : ℕ} (F : TriangleFamily n ξ) (R' g : ℕ) 
           have hle : (w₀ : ℝ) ≤ (σ'.cumWhite : ℝ) := Nat.cast_le.mpr hcw
           linarith
         have hpos' : σ'.pos = p + d := by
-          rw [hσ', encStep, dif_pos hq']
+          rw [hσ', encStep, dite_eq_left hq']
         have hcov : ((p + d).1 - 1) + 1 ≤ n / 2 ∧ black n ξ ((p + d).1 - 1) (p + d).2 :=
           ⟨by omega, hq'.2.2.1⟩
         have hbar' : σ'.barrier
             = (F.coveringTriangle ((p + d).1 - 1, (p + d).2) hcov).2.1 := by
-          rw [hσ', encStep, dif_pos hq']
+          rw [hσ', encStep, dite_eq_left hq']
         have h3 : encExpect F (R' + 1 - 1) g ε T ⟨σ'.pos, σ'.barrier, 0, 0, 0⟩ ≤ Z := by
           rw [hpos', hbar']
           simpa using hfresh T (p + d) hq'.1 hq'.2.1 hcov
@@ -836,7 +836,7 @@ theorem encExpect_wander_le {n ξ : ℕ} (F : TriangleFamily n ξ) (R' g : ℕ) 
       · -- no encounter: still wandering with a larger cumWhite
         have hs : encStep F (R' + 1) g ⟨p, b, 0, w, 0⟩ d
             = ⟨p + d, b, 0, w + (if p + d ∈ whiteStrip n ξ then 1 else 0), 0⟩ := by
-          rw [encStep, dif_neg (by exact hq)]
+          rw [encStep, dite_eq_right (by exact hq)]
         rw [hs]
         exact IH (p + d) b _ (by omega)
     -- sum the pointwise bound against the unit mass
@@ -891,7 +891,7 @@ theorem tsum_bind_toReal {α β : Type*} (p : PMF α) (K : α → PMF β) (g : �
       (ne_top_of_le_ne_top ENNReal.ofReal_ne_top
         (calc ∑' e, (K a) e * ENNReal.ofReal (g e)
             ≤ ∑' e, (K a) e * ENNReal.ofReal B :=
-              ENNReal.tsum_le_tsum fun e =>
+              tsum_le_tsum fun e =>
                 mul_le_mul_right (ENNReal.ofReal_le_ofReal (hgB e)) _
           _ = ENNReal.ofReal B := by
               rw [ENNReal.tsum_mul_right, (K a).tsum_coe, one_mul])))]
@@ -918,21 +918,21 @@ theorem encStep_shift {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ)
   by_cases hq : 1 ≤ (σ.pos + (d + e)).1 ∧ (σ.pos + (d + e)).1 + g ≤ n / 2
       ∧ black n ξ ((σ.pos + (d + e)).1 - 1) (σ.pos + (d + e)).2
       ∧ σ.barrier < (σ.pos + (d + e)).2
-  · rw [dif_pos hq, dif_pos (show 1 ≤ (σ.pos + d + e).1 ∧ (σ.pos + d + e).1 + g ≤ n / 2
+  · rw [dite_eq_left hq, dite_eq_left (show 1 ≤ (σ.pos + d + e).1 ∧ (σ.pos + d + e).1 + g ≤ n / 2
         ∧ black n ξ ((σ.pos + d + e).1 - 1) (σ.pos + d + e).2
         ∧ σ.barrier < (σ.pos + d + e).2 by rw [hpe]; exact hq)]
     by_cases hw : σ.pos + (d + e) ∈ whiteStrip n ξ
-    · rw [if_pos hw, if_pos (show σ.pos + d + e ∈ whiteStrip n ξ by rw [hpe]; exact hw)]
+    · rw [ite_eq_left hw, ite_eq_left (show σ.pos + d + e ∈ whiteStrip n ξ by rw [hpe]; exact hw)]
       simp only [hpe]
-    · rw [if_neg hw, if_neg (show σ.pos + d + e ∉ whiteStrip n ξ by rw [hpe]; exact hw)]
+    · rw [ite_eq_right hw, ite_eq_right (show σ.pos + d + e ∉ whiteStrip n ξ by rw [hpe]; exact hw)]
       simp only [hpe]
-  · rw [dif_neg hq, dif_neg (show ¬(1 ≤ (σ.pos + d + e).1 ∧ (σ.pos + d + e).1 + g ≤ n / 2
+  · rw [dite_eq_right hq, dite_eq_right (show ¬(1 ≤ (σ.pos + d + e).1 ∧ (σ.pos + d + e).1 + g ≤ n / 2
         ∧ black n ξ ((σ.pos + d + e).1 - 1) (σ.pos + d + e).2
         ∧ σ.barrier < (σ.pos + d + e).2) by rw [hpe]; exact hq)]
     by_cases hw : σ.pos + (d + e) ∈ whiteStrip n ξ
-    · rw [if_pos hw, if_pos (show σ.pos + d + e ∈ whiteStrip n ξ by rw [hpe]; exact hw),
+    · rw [ite_eq_left hw, ite_eq_left (show σ.pos + d + e ∈ whiteStrip n ξ by rw [hpe]; exact hw),
         hpe]
-    · rw [if_neg hw, if_neg (show σ.pos + d + e ∉ whiteStrip n ξ by rw [hpe]; exact hw),
+    · rw [ite_eq_right hw, ite_eq_right (show σ.pos + d + e ∉ whiteStrip n ξ by rw [hpe]; exact hw),
         hpe]
 
 /-- **The path→`fpDist` block bridge** (the decisive X9 sub-step; paper p.51's
@@ -1002,14 +1002,14 @@ theorem encExpect_block_le {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ) (�
       apply mul_le_mul_of_nonneg_left _ ENNReal.toReal_nonneg
       rcases lt_or_ge (s : ℤ) d.2 with hover | hunder
       · -- the clearing step: pure branch, dominated by f d
-        rw [if_pos (Or.inr hover)]
+        rw [ite_eq_left (Or.inr hover)]
         calc encExpect F R g ε T' (encStep F R g σ d) ≤ f d := hg d hover T' (by omega)
           _ = ∑' e, ((PMF.pure d : PMF (ℕ × ℤ)) e).toReal * f e := by
               rw [tsum_eq_single d (fun e he => by
-                rw [PMF.pure_apply, if_neg he]; simp)]
-              rw [PMF.pure_apply, if_pos rfl]; simp
+                rw [PMF.pure_apply, ite_eq_right he]; simp)]
+              rw [PMF.pure_apply, ite_eq_left rfl]; simp
       · -- mid-block step: no encounter possible, recurse at the reduced budget
-        rw [if_neg (by push Not; exact ⟨by omega, hunder⟩)]
+        rw [ite_eq_right (by push Not; exact ⟨by omega, hunder⟩)]
         -- the fold takes the non-encounter branch (barrier not cleared)
         have hnc : ¬(1 ≤ (σ.pos + d).1 ∧ (σ.pos + d).1 + g ≤ n / 2
             ∧ black n ξ ((σ.pos + d).1 - 1) (σ.pos + d).2 ∧ σ.barrier < (σ.pos + d).2) := by
@@ -1019,7 +1019,7 @@ theorem encExpect_block_le {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ) (�
         have hstep : encStep F R g σ d
             = ⟨σ.pos + d, σ.barrier, σ.count,
                 σ.cumWhite + (if σ.pos + d ∈ whiteStrip n ξ then 1 else 0), σ.banked⟩ := by
-          rw [encStep, dif_neg hnc]
+          rw [encStep, dite_eq_right hnc]
         -- drop the mid-block white increment (coupling)
         have hdrop : encExpect F R g ε T' (encStep F R g σ d)
             ≤ encExpect F R g ε T'
@@ -1282,13 +1282,13 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
           ∧ black n ξ ((w + e).1 - 1) (w + e).2 ∧ t.2.1 < (w + e).2
       · -- instant re-encounter: normalize onto the entered state at budget ρ
         set σ'' := encStep F (ρ + 1) g ⟨w, t.2.1, 0, 0, 0⟩ e with hσ''
-        have hcnt : σ''.count = 1 := by rw [hσ'', encStep, dif_pos hq]
-        have hpos'' : σ''.pos = w + e := by rw [hσ'', encStep, dif_pos hq]
+        have hcnt : σ''.count = 1 := by rw [hσ'', encStep, dite_eq_left hq]
+        have hpos'' : σ''.pos = w + e := by rw [hσ'', encStep, dite_eq_left hq]
         have hcov'' : ((w + e).1 - 1) + 1 ≤ n / 2
             ∧ black n ξ ((w + e).1 - 1) (w + e).2 := ⟨by omega, hq.2.2.1⟩
         have hbar'' : σ''.barrier
             = (F.coveringTriangle ((w + e).1 - 1, (w + e).2) hcov'').2.1 := by
-          rw [hσ'', encStep, dif_pos hq]
+          rw [hσ'', encStep, dite_eq_left hq]
         have hnorm := encExpect_normalize_init F (ρ + 1) g ε hε T' σ''
           (by rw [hcnt]; omega)
         have hcont : encExpect F (ρ + 1 - 1) g ε T'
@@ -1298,10 +1298,10 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
         by_cases hW : w + e ∈ whiteStrip n ξ
         · -- white instant re-encounter: banks e^{−1}, total e^{ε−1}X ≤ 1 = f e
           have hbk1 : σ''.banked = 1 := by
-            rw [hσ'', encStep, dif_pos hq]
+            rw [hσ'', encStep, dite_eq_left hq]
             simp [hW]
           have hcw1 : σ''.cumWhite = 1 := by
-            rw [hσ'', encStep, dif_pos hq]
+            rw [hσ'', encStep, dite_eq_left hq]
             simp [hW]
           rw [hcnt, hbk1, hcw1, max_self] at hnorm
           have hfe : f e = 1 := by rw [hfdef]; simp [hW]
@@ -1316,10 +1316,10 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
           exact hXe1
         · -- black instant re-encounter: undamped chain re-payment e^ε·X = f e
           have hbk0 : σ''.banked = 0 := by
-            rw [hσ'', encStep, dif_pos hq]
+            rw [hσ'', encStep, dite_eq_left hq]
             simp [hW]
           have hcw0 : σ''.cumWhite = 0 := by
-            rw [hσ'', encStep, dif_pos hq]
+            rw [hσ'', encStep, dite_eq_left hq]
             simp [hW]
           rw [hcnt, hbk0, hcw0, max_self] at hnorm
           have hfe : f e = Real.exp ε * encChainX ε p₀ := by rw [hfdef]; simp [hW]
@@ -1335,7 +1335,7 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
         by_cases hW : w + e ∈ whiteStrip n ξ
         · have hsx : encStep F (ρ + 1) g ⟨w, t.2.1, 0, 0, 0⟩ e
               = ⟨w + e, t.2.1, 0, 1, 0⟩ := by
-            rw [encStep, dif_neg (by exact hq)]
+            rw [encStep, dite_eq_right (by exact hq)]
             simp [hW]
           rw [hsx]
           have hwander := encExpect_wander_le F ρ g ε hε (encChainX ε p₀)
@@ -1352,7 +1352,7 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
           exact hXe1
         · have hsx : encStep F (ρ + 1) g ⟨w, t.2.1, 0, 0, 0⟩ e
               = ⟨w + e, t.2.1, 0, 0, 0⟩ := by
-            rw [encStep, dif_neg (by exact hq)]
+            rw [encStep, dite_eq_right (by exact hq)]
             simp [hW]
           rw [hsx]
           have hwander := encExpect_wander_le F ρ g ε hε (encChainX ε p₀)
@@ -1391,10 +1391,10 @@ theorem encExpect_entered_le {n ξ : ℕ} (F : TriangleFamily n ξ) (g : ℕ) (�
       funext e
       by_cases hW : w + e ∈ whiteStrip n ξ
       · rw [hfdef]
-        simp only [if_pos hW, Set.indicator_of_mem hW, Pi.one_apply]
+        simp only [ite_eq_left hW, Set.indicator_of_mem hW, Pi.one_apply]
         ring
       · rw [hfdef]
-        simp only [if_neg hW, Set.indicator_of_notMem hW]
+        simp only [ite_eq_right hW, Set.indicator_of_notMem hW]
         ring
     rw [show ∑' e : ℕ × ℤ, (fpDist s e).toReal * f e
         = ∑' e : ℕ × ℤ, (Real.exp ε * encChainX ε p₀ * (fpDist s e).toReal
@@ -1831,7 +1831,7 @@ theorem gaussian_col_tail_at {c C' : ℝ} (hc : 0 < c) (hC' : 0 ≤ C') :
               + Real.exp (-c * ((j : ℝ) - (s : ℝ) / 4))) else 0) := by
     intro j
     by_cases hj : m < j
-    · rw [if_pos hj, if_pos hj]
+    · rw [ite_eq_left hj, ite_eq_left hj]
       set X : ℝ := (j : ℝ) - (s : ℝ) / 4 with hX
       have hjm : (m : ℝ) + 1 ≤ (j : ℝ) := by exact_mod_cast hj
       have hXx₀ : x₀ ≤ X := by rw [hX, hx₀def]; linarith
@@ -1859,14 +1859,14 @@ theorem gaussian_col_tail_at {c C' : ℝ} (hc : 0 < c) (hC' : 0 ≤ C') :
       have hexp2 : Real.exp (-|c * X|) ≤ Real.exp (-c * X) :=
         le_of_eq (by rw [habs, neg_mul])
       exact add_le_add hgauss hexp2
-    · rw [if_neg hj, if_neg hj]
+    · rw [ite_eq_right hj, ite_eq_right hj]
   have hfnn : ∀ j : ℕ, 0 ≤ (if m < j then
       C' * (Gweight t (c * ((j : ℝ) - (s : ℝ) / 4)) / Real.sqrt t) else 0) := by
     intro j
     by_cases hj : m < j
-    · rw [if_pos hj]
+    · rw [ite_eq_left hj]
       exact mul_nonneg hC' (div_nonneg (Gweight_nonneg _ _) (Real.sqrt_nonneg _))
-    · rw [if_neg hj]
+    · rw [ite_eq_right hj]
   have hsummf : Summable (fun j : ℕ => if m < j then
       C' * (Gweight t (c * ((j : ℝ) - (s : ℝ) / 4)) / Real.sqrt t) else 0) :=
     Summable.of_nonneg_of_le hfnn hfg hg.summable
@@ -1978,8 +1978,8 @@ theorem fpDist_out_of_strip_le_core (c C' : ℝ) (Cthr : ℕ)
     have hiff : ((n / 2 - m + e.1, l + e.2) : ℕ × ℤ) ∈ outStripSet n ↔ m < e.1 := by
       simp only [outStripSet, Set.mem_ofPred_eq]; omega
     by_cases h : m < e.1
-    · rw [Set.indicator_of_mem (hiff.mpr h), Pi.one_apply, if_pos h]
-    · rw [Set.indicator_of_notMem (fun hm' => h (hiff.mp hm')), if_neg h]
+    · rw [Set.indicator_of_mem (hiff.mpr h), Pi.one_apply, ite_eq_left h]
+    · rw [Set.indicator_of_notMem (fun hm' => h (hiff.mp hm')), ite_eq_right h]
   simp_rw [hind]
   -- summability of the 2-D summand (dominated by the fpDist mass)
   have hmass : Summable (fun e : ℕ × ℤ => (fpDist s e).toReal) :=
@@ -2001,8 +2001,8 @@ theorem fpDist_out_of_strip_le_core (c C' : ℝ) (Cthr : ℕ)
     intro a
     rw [tsum_mul_right]
     by_cases h : m < a
-    · rw [if_pos h, if_pos h, mul_one]; exact hcol s a
-    · rw [if_neg h, if_neg h, mul_zero]
+    · rw [ite_eq_left h, ite_eq_left h, mul_one]; exact hcol s a
+    · rw [ite_eq_right h, ite_eq_right h, mul_zero]
   have hinnernn : ∀ a : ℕ,
       0 ≤ ∑' b : ℤ, (fpDist s (a, b)).toReal * (if m < a then (1 : ℝ) else 0) :=
     fun a => tsum_nonneg (fun b => mul_nonneg ENNReal.toReal_nonneg (hite01 a))
@@ -2065,8 +2065,8 @@ theorem fpDist_localization_le_eighth (s : ℕ) :
         + ∑' e : ℕ × ℤ,
           if (64 : ℝ) ≤ 16 * (e.1 : ℝ) - 5 * (e.2 : ℝ)
             then fpDist s e else 0 := by
-        rw [← ENNReal.tsum_add]
-        refine ENNReal.tsum_le_tsum fun e => ?_
+        rw [← tsum_add]
+        refine tsum_le_tsum fun e => ?_
         by_cases hv : (s : ℝ) + 150 ≤ (e.2 : ℝ)
         · simp [hv]
         · by_cases hh : (64 : ℝ) ≤ 16 * (e.1 : ℝ) - 5 * (e.2 : ℝ)
@@ -2135,17 +2135,17 @@ theorem fpDist_any_triangle_le_of_localization_box {X Y : ℕ}
   set B : ℝ≥0∞ := ∑' e : ℕ × ℤ, if bad e then fpDist s e else 0 with hB
   have hPB : P ≤ B := by
     rw [hP, hB]
-    refine ENNReal.tsum_le_tsum fun e => ?_
+    refine tsum_le_tsum fun e => ?_
     by_cases hc : captured e
-    · rw [if_pos hc]
+    · rw [ite_eq_left hc]
       by_cases hz : fpDist s e = 0
       · rw [hz]
         exact bot_le
       · have he : e ∈ (fpDist s).support := by rwa [PMF.mem_support_iff]
         have hb := phaseInFamily_support_imp_localization_bad F hmn hl ht hmem hs
           hXY hsepXY he hc
-        rw [if_pos hb]
-    · rw [if_neg hc]
+        rw [ite_eq_left hb]
+    · rw [ite_eq_right hc]
       exact bot_le
   have hBle : B ≤ (1 : ℝ≥0∞) / 8 := by
     rw [hB]
@@ -2160,8 +2160,8 @@ theorem fpDist_any_triangle_le_of_localization_box {X Y : ℕ}
       exacts [PMF.apply_ne_top _ _, ENNReal.zero_ne_top])]
     refine tsum_congr fun e => ?_
     by_cases hc : captured e
-    · rw [if_pos hc, Set.indicator_of_mem hc, Pi.one_apply, mul_one]
-    · rw [if_neg hc, Set.indicator_of_notMem hc, mul_zero, ENNReal.toReal_zero]
+    · rw [ite_eq_left hc, Set.indicator_of_mem hc, Pi.one_apply, mul_one]
+    · rw [ite_eq_right hc, Set.indicator_of_notMem hc, mul_zero, ENNReal.toReal_zero]
   rw [hLHS]
   have hto : P.toReal ≤ ((1 : ℝ≥0∞) / 8).toReal :=
     ENNReal.toReal_mono (by finiteness) (hPB.trans hBle)
@@ -2786,7 +2786,7 @@ theorem fpDist_height_tail_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (h
     intro e
     obtain ⟨j, l⟩ := e
     by_cases hyl : (s : ℝ) + y ≤ ((j, l) : ℕ × ℤ).2
-    · rw [if_pos hyl]
+    · rw [ite_eq_left hyl]
       by_cases hsl : (s : ℤ) < l
       · have hls : y ≤ (l : ℝ) - (s : ℝ) := by
           have : (s : ℝ) + y ≤ (l : ℝ) := hyl
@@ -2803,7 +2803,7 @@ theorem fpDist_height_tail_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (h
             ≤ Real.exp (-(cL / 2) * y) * (A j * B l) := by
           rw [hA, hB]
           dsimp only
-          rw [if_pos hsl]
+          rw [ite_eq_left hsl]
           calc (fpDist s (j, l)).toReal
               ≤ CL * (Real.exp (-cL * ((l : ℝ) - (s : ℝ))) / Real.sqrt (1 + (s : ℝ)))
                   * Gweight (1 + (s : ℝ)) (cL * ((j : ℝ) - (s : ℝ) / 4)) := hbd s j l
@@ -2832,17 +2832,17 @@ theorem fpDist_height_tail_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (h
           exact hsl (fpDist_support_snd_gt s (j, l) (by rwa [PMF.mem_support_iff]))
         rw [h0]
         exact zero_le
-    · rw [if_neg hyl]
+    · rw [ite_eq_right hyl]
       exact zero_le
   -- factor the double sum
   have hfact : ∑' e : ℕ × ℤ, (ENNReal.ofReal (A e.1) * ENNReal.ofReal (B e.2))
       = (∑' j : ℕ, ENNReal.ofReal (A j)) * (∑' l : ℤ, ENNReal.ofReal (B l)) := by
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     simp_rw [ENNReal.tsum_mul_left]
     rw [ENNReal.tsum_mul_right]
   -- column factor: the row engine, lifted to the tsum
   have hAle : (∑' j : ℕ, ENNReal.ofReal (A j)) ≤ ENNReal.ofReal (CL * K) := by
-    rw [ENNReal.tsum_eq_iSup_sum]
+    rw [tsum_eq_iSup_sum]
     refine iSup_le fun F => ?_
     set M : ℕ := F.sup id + 1 with hM
     have hFsub : F ⊆ Finset.range M := fun j hj =>
@@ -2873,7 +2873,7 @@ theorem fpDist_height_tail_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (h
   calc ∑' e : ℕ × ℤ, (if (s : ℝ) + y ≤ (e.2 : ℝ) then fpDist s e else 0)
       ≤ ∑' e : ℕ × ℤ, ENNReal.ofReal (Real.exp (-(cL / 2) * y))
           * (ENNReal.ofReal (A e.1) * ENNReal.ofReal (B e.2)) :=
-        ENNReal.tsum_le_tsum hpt
+        tsum_le_tsum hpt
     _ = ENNReal.ofReal (Real.exp (-(cL / 2) * y))
           * ((∑' j : ℕ, ENNReal.ofReal (A j)) * (∑' l : ℤ, ENNReal.ofReal (B l))) := by
         rw [ENNReal.tsum_mul_left, hfact]
@@ -3041,11 +3041,11 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
       exacts [PMF.apply_ne_top _ _, ENNReal.zero_ne_top])]
     refine tsum_congr fun e => ?_
     by_cases he : (s : ℝ) + H ≤ (e.2 : ℝ)
-    · rw [if_pos he, Set.indicator_apply,
-        if_pos (show e ∈ {q : ℕ × ℤ | (s : ℝ) + H ≤ (q.2 : ℝ)} from he),
+    · rw [ite_eq_left he, Set.indicator_apply,
+        ite_eq_left (show e ∈ {q : ℕ × ℤ | (s : ℝ) + H ≤ (q.2 : ℝ)} from he),
         Pi.one_apply, mul_one]
-    · rw [if_neg he, Set.indicator_apply,
-        if_neg (show e ∉ {q : ℕ × ℤ | (s : ℝ) + H ≤ (q.2 : ℝ)} from he),
+    · rw [ite_eq_right he, Set.indicator_apply,
+        ite_eq_right (show e ∉ {q : ℕ × ℤ | (s : ℝ) + H ≤ (q.2 : ℝ)} from he),
         mul_zero, ENNReal.toReal_zero]
   -- (2) expand the convolution
   have hexp : T = ∑' f : ℕ × ℤ, ∑' w : ℕ × ℤ,
@@ -3058,19 +3058,19 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
             else 0) := by
       intro e
       by_cases he : (s : ℝ) + H ≤ (e.2 : ℝ)
-      · rw [if_pos he, fpDistPlus, PMF.bind_apply]
+      · rw [ite_eq_left he, fpDistPlus, PMF.bind_apply]
         refine tsum_congr fun f => ?_
         rw [PMF.map_apply, ← ENNReal.tsum_mul_left]
         refine tsum_congr fun w => ?_
         by_cases hew : e = f + w
-        · rw [if_pos hew, if_pos hew, if_pos he]
-        · rw [if_neg hew, if_neg hew, mul_zero]
-      · rw [if_neg he]
+        · rw [ite_eq_left hew, ite_eq_left hew, ite_eq_left he]
+        · rw [ite_eq_right hew, ite_eq_right hew, mul_zero]
+      · rw [ite_eq_right he]
         have hz : ∀ f w : ℕ × ℤ, (if e = f + w then
             (if (s : ℝ) + H ≤ (e.2 : ℝ) then fpDist s f * iidSum hold p w else 0)
           else 0) = 0 := by
           intro f w
-          rw [if_neg he]
+          rw [ite_eq_right he]
           exact ite_self 0
         symm
         simp only [hz, tsum_zero]
@@ -3080,14 +3080,14 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
           else 0) := tsum_congr h1
       _ = ∑' (f : ℕ × ℤ) (e : ℕ × ℤ) (w : ℕ × ℤ), (if e = f + w then
             (if (s : ℝ) + H ≤ (e.2 : ℝ) then fpDist s f * iidSum hold p w else 0)
-          else 0) := ENNReal.tsum_comm
+          else 0) := tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ) (e : ℕ × ℤ), (if e = f + w then
             (if (s : ℝ) + H ≤ (e.2 : ℝ) then fpDist s f * iidSum hold p w else 0)
-          else 0) := tsum_congr fun f => ENNReal.tsum_comm
+          else 0) := tsum_congr fun f => tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if (s : ℝ) + H ≤ ((f + w).2 : ℝ) then fpDist s f * iidSum hold p w else 0) := by
           refine tsum_congr fun f => tsum_congr fun w => ?_
-          rw [tsum_eq_single (f + w) (fun e he => if_neg he), if_pos rfl]
+          rw [tsum_eq_single (f + w) (fun e he => ite_eq_right he), ite_eq_left rfl]
   -- (3) pointwise split of the tail event
   have hsplit : ∀ f w : ℕ × ℤ,
       (if (s : ℝ) + H ≤ ((f + w).2 : ℝ) then fpDist s f * iidSum hold p w else 0)
@@ -3095,21 +3095,21 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
         + (if H / 2 ≤ (w.2 : ℝ) then fpDist s f * iidSum hold p w else 0) := by
     intro f w
     by_cases hfw : (s : ℝ) + H ≤ ((f + w).2 : ℝ)
-    · rw [if_pos hfw]
+    · rw [ite_eq_left hfw]
       have hcast : ((f + w).2 : ℝ) = (f.2 : ℝ) + (w.2 : ℝ) := by
         rw [Prod.snd_add]
         push_cast
         ring
       by_cases h1 : (s : ℝ) + H / 2 ≤ (f.2 : ℝ)
-      · rw [if_pos h1]
+      · rw [ite_eq_left h1]
         exact le_self_add
       · have h2 : H / 2 ≤ (w.2 : ℝ) := by
           rw [hcast] at hfw
           push Not at h1
           linarith
-        rw [if_pos h2]
+        rw [ite_eq_left h2]
         exact le_add_self
-    · rw [if_neg hfw]
+    · rw [ite_eq_right hfw]
       exact zero_le
   -- (4) the two marginal tails
   have hfirst : ∀ f : ℕ × ℤ,
@@ -3117,9 +3117,9 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
       = (if (s : ℝ) + H / 2 ≤ (f.2 : ℝ) then fpDist s f else 0) := by
     intro f
     by_cases h1 : (s : ℝ) + H / 2 ≤ (f.2 : ℝ)
-    · simp only [if_pos h1]
+    · simp only [ite_eq_left h1]
       rw [ENNReal.tsum_mul_left, (iidSum hold p).tsum_coe, mul_one]
-    · simp only [if_neg h1, tsum_zero]
+    · simp only [ite_eq_right h1, tsum_zero]
   have hsecond : ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
       (if H / 2 ≤ (w.2 : ℝ) then fpDist s f * iidSum hold p w else 0)
       = ∑' w : ℕ × ℤ, (if H / 2 ≤ (w.2 : ℝ) then iidSum hold p w else 0) := by
@@ -3147,13 +3147,13 @@ theorem fpDistPlus_height_tail_core (cB CB : ℝ) (hcB : 0 < cB) (hCB : 0 < CB)
         ≤ ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             ((if (s : ℝ) + H / 2 ≤ (f.2 : ℝ) then fpDist s f * iidSum hold p w else 0)
               + (if H / 2 ≤ (w.2 : ℝ) then fpDist s f * iidSum hold p w else 0)) :=
-          ENNReal.tsum_le_tsum fun f => ENNReal.tsum_le_tsum (hsplit f)
+          tsum_le_tsum fun f => tsum_le_tsum (hsplit f)
       _ = (∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if (s : ℝ) + H / 2 ≤ (f.2 : ℝ) then fpDist s f * iidSum hold p w else 0))
           + ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if H / 2 ≤ (w.2 : ℝ) then fpDist s f * iidSum hold p w else 0) := by
-          rw [← ENNReal.tsum_add]
-          exact tsum_congr fun f => ENNReal.tsum_add
+          rw [← tsum_add]
+          exact tsum_congr fun f => tsum_add
       _ = (∑' f : ℕ × ℤ, (if (s : ℝ) + H / 2 ≤ (f.2 : ℝ) then fpDist s f else 0))
           + ∑' w : ℕ × ℤ, (if H / 2 ≤ (w.2 : ℝ) then iidSum hold p w else 0) := by
           rw [hsecond, tsum_congr hfirst]
@@ -3321,7 +3321,7 @@ theorem fpDist_col_dev_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (hK : 
     intro e
     obtain ⟨j, l⟩ := e
     by_cases hDj : D ≤ |(j : ℝ) - (s : ℝ) / 4|
-    · rw [if_pos hDj]
+    · rw [ite_eq_left hDj]
       by_cases hsl : (s : ℤ) < l
       · have hxD : cL * D ≤ |cL * ((j : ℝ) - (s : ℝ) / 4)| := by
           rw [abs_mul, abs_of_pos hcL]
@@ -3335,7 +3335,7 @@ theorem fpDist_col_dev_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (hK : 
         have hRe : (fpDist s (j, l)).toReal ≤ pref * (A j * B l) := by
           rw [hA, hB]
           dsimp only
-          rw [if_pos hsl]
+          rw [ite_eq_left hsl]
           calc (fpDist s (j, l)).toReal
               ≤ CL * (Real.exp (-cL * ((l : ℝ) - (s : ℝ))) / Real.sqrt t)
                   * Gweight t (cL * ((j : ℝ) - (s : ℝ) / 4)) := hbd s j l
@@ -3355,16 +3355,16 @@ theorem fpDist_col_dev_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (hK : 
           exact hsl (fpDist_support_snd_gt s (j, l) (by rwa [PMF.mem_support_iff]))
         rw [h0]
         exact zero_le
-    · rw [if_neg hDj]
+    · rw [ite_eq_right hDj]
       exact zero_le
   -- factor and bound
   have hfact : ∑' e : ℕ × ℤ, (ENNReal.ofReal (A e.1) * ENNReal.ofReal (B e.2))
       = (∑' j : ℕ, ENNReal.ofReal (A j)) * (∑' l : ℤ, ENNReal.ofReal (B l)) := by
-    rw [ENNReal.tsum_prod']
+    rw [tsum_prod']
     simp_rw [ENNReal.tsum_mul_left]
     rw [ENNReal.tsum_mul_right]
   have hAle : (∑' j : ℕ, ENNReal.ofReal (A j)) ≤ ENNReal.ofReal (CL * K) := by
-    rw [ENNReal.tsum_eq_iSup_sum]
+    rw [tsum_eq_iSup_sum]
     refine iSup_le fun F => ?_
     set M : ℕ := F.sup id + 1 with hM
     have hFsub : F ⊆ Finset.range M := fun j hj =>
@@ -3406,7 +3406,7 @@ theorem fpDist_col_dev_core (cL CL K : ℝ) (hcL : 0 < cL) (hCL : 0 < CL) (hK : 
   calc ∑' e : ℕ × ℤ, (if D ≤ |(e.1 : ℝ) - (s : ℝ) / 4| then fpDist s e else 0)
       ≤ ∑' e : ℕ × ℤ, ENNReal.ofReal pref
           * (ENNReal.ofReal (A e.1) * ENNReal.ofReal (B e.2)) :=
-        ENNReal.tsum_le_tsum hpt
+        tsum_le_tsum hpt
     _ = ENNReal.ofReal pref
           * ((∑' j : ℕ, ENNReal.ofReal (A j)) * (∑' l : ℤ, ENNReal.ofReal (B l))) := by
         rw [ENNReal.tsum_mul_left, hfact]
@@ -3539,11 +3539,11 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
       exacts [PMF.apply_ne_top _ _, ENNReal.zero_ne_top])]
     refine tsum_congr fun e => ?_
     by_cases he : 2 * D ≤ |(e.1 : ℝ) - (s : ℝ) / 4|
-    · rw [if_pos he, Set.indicator_apply,
-        if_pos (show e ∈ {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} from he),
+    · rw [ite_eq_left he, Set.indicator_apply,
+        ite_eq_left (show e ∈ {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} from he),
         Pi.one_apply, mul_one]
-    · rw [if_neg he, Set.indicator_apply,
-        if_neg (show e ∉ {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} from he),
+    · rw [ite_eq_right he, Set.indicator_apply,
+        ite_eq_right (show e ∉ {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} from he),
         mul_zero, ENNReal.toReal_zero]
   -- (2) expand the convolution
   have hexp : T = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
@@ -3558,20 +3558,20 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
           else 0) := by
       intro e
       by_cases he : 2 * D ≤ |(e.1 : ℝ) - (s : ℝ) / 4|
-      · rw [if_pos he, fpDistPlus, PMF.bind_apply]
+      · rw [ite_eq_left he, fpDistPlus, PMF.bind_apply]
         refine tsum_congr fun f => ?_
         rw [PMF.map_apply, ← ENNReal.tsum_mul_left]
         refine tsum_congr fun w => ?_
         by_cases hew : e = f + w
-        · rw [if_pos hew, if_pos hew, if_pos he]
-        · rw [if_neg hew, if_neg hew, mul_zero]
-      · rw [if_neg he]
+        · rw [ite_eq_left hew, ite_eq_left hew, ite_eq_left he]
+        · rw [ite_eq_right hew, ite_eq_right hew, mul_zero]
+      · rw [ite_eq_right he]
         have hz : ∀ f w : ℕ × ℤ, (if e = f + w then
             (if 2 * D ≤ |(e.1 : ℝ) - (s : ℝ) / 4|
               then fpDist s f * iidSum hold p w else 0)
           else 0) = 0 := by
           intro f w
-          rw [if_neg he]
+          rw [ite_eq_right he]
           exact ite_self 0
         symm
         simp only [hz, tsum_zero]
@@ -3584,16 +3584,16 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
       _ = ∑' (f : ℕ × ℤ) (e : ℕ × ℤ) (w : ℕ × ℤ), (if e = f + w then
             (if 2 * D ≤ |(e.1 : ℝ) - (s : ℝ) / 4|
               then fpDist s f * iidSum hold p w else 0)
-          else 0) := ENNReal.tsum_comm
+          else 0) := tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ) (e : ℕ × ℤ), (if e = f + w then
             (if 2 * D ≤ |(e.1 : ℝ) - (s : ℝ) / 4|
               then fpDist s f * iidSum hold p w else 0)
-          else 0) := tsum_congr fun f => ENNReal.tsum_comm
+          else 0) := tsum_congr fun f => tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if 2 * D ≤ |((f + w).1 : ℝ) - (s : ℝ) / 4|
               then fpDist s f * iidSum hold p w else 0) := by
           refine tsum_congr fun f => tsum_congr fun w => ?_
-          rw [tsum_eq_single (f + w) (fun e he => if_neg he), if_pos rfl]
+          rw [tsum_eq_single (f + w) (fun e he => ite_eq_right he), ite_eq_left rfl]
   -- (3) pointwise split of the tail event
   have hsplit : ∀ f w : ℕ × ℤ,
       (if 2 * D ≤ |((f + w).1 : ℝ) - (s : ℝ) / 4|
@@ -3602,13 +3602,13 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
         + (if D ≤ (w.1 : ℝ) then fpDist s f * iidSum hold p w else 0) := by
     intro f w
     by_cases hfw : 2 * D ≤ |((f + w).1 : ℝ) - (s : ℝ) / 4|
-    · rw [if_pos hfw]
+    · rw [ite_eq_left hfw]
       have hcast : ((f + w).1 : ℝ) = (f.1 : ℝ) + (w.1 : ℝ) := by
         rw [Prod.fst_add]
         push_cast
         ring
       by_cases h1 : D ≤ |(f.1 : ℝ) - (s : ℝ) / 4|
-      · rw [if_pos h1]
+      · rw [ite_eq_left h1]
         exact le_self_add
       · have h2 : D ≤ (w.1 : ℝ) := by
           rw [hcast] at hfw
@@ -3623,9 +3623,9 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
               _ = |(f.1 : ℝ) - (s : ℝ) / 4| + (w.1 : ℝ) := by
                   rw [Nat.abs_cast]
           linarith
-        rw [if_pos h2]
+        rw [ite_eq_left h2]
         exact le_add_self
-    · rw [if_neg hfw]
+    · rw [ite_eq_right hfw]
       exact zero_le
   -- (4) the two marginal tails
   have hfirst : ∀ f : ℕ × ℤ,
@@ -3634,9 +3634,9 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
       = (if D ≤ |(f.1 : ℝ) - (s : ℝ) / 4| then fpDist s f else 0) := by
     intro f
     by_cases h1 : D ≤ |(f.1 : ℝ) - (s : ℝ) / 4|
-    · simp only [if_pos h1]
+    · simp only [ite_eq_left h1]
       rw [ENNReal.tsum_mul_left, (iidSum hold p).tsum_coe, mul_one]
-    · simp only [if_neg h1, tsum_zero]
+    · simp only [ite_eq_right h1, tsum_zero]
   have hsecond : ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
       (if D ≤ (w.1 : ℝ) then fpDist s f * iidSum hold p w else 0)
       = ∑' w : ℕ × ℤ, (if D ≤ (w.1 : ℝ) then iidSum hold p w else 0) := by
@@ -3668,14 +3668,14 @@ theorem fpDistPlus_col_tail_core (cd Cd : ℝ) (hcd : 0 < cd) (hCd : 0 < Cd)
             ((if D ≤ |(f.1 : ℝ) - (s : ℝ) / 4|
                 then fpDist s f * iidSum hold p w else 0)
               + (if D ≤ (w.1 : ℝ) then fpDist s f * iidSum hold p w else 0)) :=
-          ENNReal.tsum_le_tsum fun f => ENNReal.tsum_le_tsum (hsplit f)
+          tsum_le_tsum fun f => tsum_le_tsum (hsplit f)
       _ = (∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if D ≤ |(f.1 : ℝ) - (s : ℝ) / 4|
               then fpDist s f * iidSum hold p w else 0))
           + ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if D ≤ (w.1 : ℝ) then fpDist s f * iidSum hold p w else 0) := by
-          rw [← ENNReal.tsum_add]
-          exact tsum_congr fun f => ENNReal.tsum_add
+          rw [← tsum_add]
+          exact tsum_congr fun f => tsum_add
       _ = (∑' f : ℕ × ℤ, (if D ≤ |(f.1 : ℝ) - (s : ℝ) / 4| then fpDist s f else 0))
           + ∑' w : ℕ × ℤ, (if D ≤ (w.1 : ℝ) then iidSum hold p w else 0) := by
           rw [hsecond, tsum_congr hfirst]
@@ -4491,10 +4491,10 @@ theorem tsum_int_Gweight_le_core (c K : ℝ) (_hc : 0 < c) (hK : 0 < K)
       simp only [hi, Sum.elim_inr, Int.toNat_of_nonneg h1]
       omega
   have hsplit : ∑' y : ℤ, g y ≤ ∑' x : ℕ ⊕ ℕ, g (i x) :=
-    ENNReal.tsum_le_tsum_comp_of_surjective hisurj g
+    tsum_le_tsum_comp_of_surjective hisurj g
   have hsum : ∑' x : ℕ ⊕ ℕ, g (i x)
       = (∑' n : ℕ, g (i (Sum.inl n))) + ∑' n : ℕ, g (i (Sum.inr n)) :=
-    Summable.tsum_sum ENNReal.summable ENNReal.summable
+    Summable.tsum_sum CompleteLattice.summable CompleteLattice.summable
   -- one-sided ℕ engine, uniform in the centre
   have hside : ∀ ν : ℝ, ∑' n : ℕ, ENNReal.ofReal (Gweight t (c * ((n : ℝ) - ν)))
       ≤ ENNReal.ofReal (K * Real.sqrt t) := by
@@ -4606,7 +4606,7 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
     · exact Or.inl ⟨hσ, h'⟩
     · exact Or.inr ⟨hσ, h'⟩
   have hsplit : ∑' σ : S, g σ ≤ (∑' σ : near, g σ) + ∑' σ : far, g σ :=
-    le_trans (ENNReal.tsum_mono_subtype g hcover) (ENNReal.tsum_union_le g near far)
+    le_trans (tsum_mono_subtype g hcover) (tsum_union_le g near far)
   -- NEAR: at most one element on each side of the centre
   have hnear_le : ∑' σ : near, g σ ≤ ENNReal.ofReal 4 := by
     set ι : near → Bool := fun σ => decide ((σ.1 : ℝ) < μ) with hι
@@ -4633,8 +4633,8 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
     have hle : ∀ σ : near, g σ.1 ≤ (fun _ : Bool => ENNReal.ofReal 2) (ι σ) :=
       fun σ => hgle2 σ.1
     have h1 : ∑' σ : near, g σ ≤ ∑' _ : Bool, ENNReal.ofReal 2 :=
-      ENNReal.summable.tsum_le_tsum_of_inj ι hιinj (fun _ _ => zero_le) hle
-        ENNReal.summable
+      CompleteLattice.summable.tsum_le_tsum_of_inj ι hιinj (fun _ _ => zero_le) hle
+        CompleteLattice.summable
     calc ∑' σ : near, g σ ≤ ∑' _ : Bool, ENNReal.ofReal 2 := h1
       _ = ENNReal.ofReal 2 + ENNReal.ofReal 2 := by
           rw [tsum_fintype]
@@ -4650,7 +4650,7 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
     have hmul : (∑' σ : far, g σ) * (h : ℝ≥0∞)
         = ∑' p : far × Fin h, g p.1.1 := by
       rw [ENNReal.tsum_mul_right.symm]
-      rw [ENNReal.tsum_prod']
+      rw [tsum_prod']
       congr 1
       funext σ
       rw [tsum_fintype]
@@ -4679,7 +4679,7 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
           rw [abs_of_nonneg (by linarith : (0:ℝ) ≤ μ - p.1.1)] at this
           linarith
         have hee : (e p : ℝ) = (p.1.1 : ℝ) + ((p.2.1 : ℝ) + 1) := by
-          simp only [he, if_pos hlt]
+          simp only [he, ite_eq_left hlt]
           push_cast
           ring
         rw [hee]
@@ -4690,7 +4690,7 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
           rw [abs_of_nonneg (by linarith : (0:ℝ) ≤ (p.1.1 : ℝ) - μ)] at this
           linarith
         have hee : (e p : ℝ) = (p.1.1 : ℝ) - ((p.2.1 : ℝ) + 1) := by
-          simp only [he, if_neg (not_lt.mpr hge)]
+          simp only [he, ite_eq_right (not_lt.mpr hge)]
           push_cast
           ring
         rw [hee]
@@ -4718,8 +4718,8 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
       rcases lt_or_ge ((p.1.1 : ℝ)) μ with hp | hp <;>
         rcases lt_or_ge ((q.1.1 : ℝ)) μ with hq | hq
       · -- both left: same block ⇒ same σ (separation kills σ ≠ σ'), then same k
-        have hep : e p = p.1.1 + (p.2.1 + 1) := by simp only [he, if_pos hp]
-        have heq' : e q = q.1.1 + (q.2.1 + 1) := by simp only [he, if_pos hq]
+        have hep : e p = p.1.1 + (p.2.1 + 1) := by simp only [he, ite_eq_left hp]
+        have heq' : e q = q.1.1 + (q.2.1 + 1) := by simp only [he, ite_eq_left hq]
         by_cases hσ : p.1.1 = q.1.1
         · have hk : (p.2.1 : ℤ) = q.2.1 := by
             rw [hep, heq', hσ] at heq; omega
@@ -4752,9 +4752,9 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
         linarith
       · -- both right
         have hep : e p = p.1.1 - (p.2.1 + 1) := by
-          simp only [he, if_neg (not_lt.mpr hp)]
+          simp only [he, ite_eq_right (not_lt.mpr hp)]
         have heq' : e q = q.1.1 - (q.2.1 + 1) := by
-          simp only [he, if_neg (not_lt.mpr hq)]
+          simp only [he, ite_eq_right (not_lt.mpr hq)]
         by_cases hσ : p.1.1 = q.1.1
         · have hk : (p.2.1 : ℤ) = q.2.1 := by
             rw [hep, heq', hσ] at heq; omega
@@ -4775,8 +4775,8 @@ theorem separated_Gweight_tsum_le_core (c K : ℝ) (hc : 0 < c) (hK : 0 < K)
               Nat.cast_nonneg (α := ℝ) q.2.1]
           linarith
     calc ∑' p : far × Fin h, g p.1.1
-        ≤ ∑' p : far × Fin h, g (e p) := ENNReal.tsum_le_tsum hdom
-      _ ≤ ∑' y : ℤ, g y := ENNReal.tsum_comp_le_tsum_of_injective heinj g
+        ≤ ∑' p : far × Fin h, g (e p) := tsum_le_tsum hdom
+      _ ≤ ∑' y : ℤ, g y := tsum_comp_le_tsum_of_injective heinj g
       _ ≤ ENNReal.ofReal (K * Real.sqrt t) := hrowZ t ht μ
   -- assemble
   have hdiv : ENNReal.ofReal (K * Real.sqrt t) / (h : ℝ≥0∞)
@@ -4875,12 +4875,12 @@ theorem banded_Gweight_tsum_le_core (c K : ℝ) (_hc : 0 < c) (hK : 0 < K)
   calc ∑' x : U, g x.1
       = ∑' x : U, g ((ψ x).1.1 + (ψ x).2.1) := tsum_congr hval
     _ ≤ ∑' q : S × I, g (q.1.1 + q.2.1) :=
-        ENNReal.tsum_comp_le_tsum_of_injective hψinj
+        tsum_comp_le_tsum_of_injective hψinj
           (fun q : S × I => g (q.1.1 + q.2.1))
     _ = ∑' r : I, ∑' σ : S, g (σ.1 + r.1) := by
-        rw [ENNReal.tsum_prod', ENNReal.tsum_comm]
+        rw [tsum_prod', tsum_comm]
     _ ≤ ∑' _ : I, ENNReal.ofReal (4 + K * Real.sqrt t / (⌊D / 2⌋₊ : ℝ)) := by
-        refine ENNReal.tsum_le_tsum fun r => ?_
+        refine tsum_le_tsum fun r => ?_
         have hcongr : ∀ σ : S, g (σ.1 + r.1)
             = ENNReal.ofReal (Gweight t (c * ((σ.1 : ℝ) - (μ - (r.1 : ℝ))))) := by
           intro σ
@@ -5133,7 +5133,7 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
       refine ne_top_of_le_ne_top (b := 1) ENNReal.one_ne_top ?_
       calc ∑' y : ℤ, fpDist s (x, y)
           ≤ ∑' e : ℕ × ℤ, fpDist s e :=
-            ENNReal.tsum_comp_le_tsum_of_injective
+            tsum_comp_le_tsum_of_injective
               (fun a b hab => (Prod.mk.injEq _ _ _ _).mp hab |>.2 ▸ by
                 cases hab; rfl) _
         _ = 1 := (fpDist s).tsum_coe
@@ -5152,8 +5152,8 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
       exacts [PMF.apply_ne_top _ _, ENNReal.zero_ne_top])]
     refine tsum_congr fun e => ?_
     by_cases he : (j + e.1, l + e.2) ∈ Event
-    · rw [if_pos he, Set.indicator_apply, if_pos he, Pi.one_apply, mul_one]
-    · rw [if_neg he, Set.indicator_apply, if_neg he, mul_zero, ENNReal.toReal_zero]
+    · rw [ite_eq_left he, Set.indicator_apply, ite_eq_left he, Pi.one_apply, mul_one]
+    · rw [ite_eq_right he, Set.indicator_apply, ite_eq_right he, mul_zero, ENNReal.toReal_zero]
   -- expand the convolution (the fpDistPlus_col_tail glue pattern)
   have hexp : T = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
       (if (j + (f + w).1, l + (f + w).2) ∈ Event
@@ -5167,20 +5167,20 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
           else 0) := by
       intro e
       by_cases he : (j + e.1, l + e.2) ∈ Event
-      · rw [if_pos he, fpDistPlus, PMF.bind_apply]
+      · rw [ite_eq_left he, fpDistPlus, PMF.bind_apply]
         refine tsum_congr fun f => ?_
         rw [PMF.map_apply, ← ENNReal.tsum_mul_left]
         refine tsum_congr fun w => ?_
         by_cases hew : e = f + w
-        · rw [if_pos hew, if_pos hew, if_pos he]
-        · rw [if_neg hew, if_neg hew, mul_zero]
-      · rw [if_neg he]
+        · rw [ite_eq_left hew, ite_eq_left hew, ite_eq_left he]
+        · rw [ite_eq_right hew, ite_eq_right hew, mul_zero]
+      · rw [ite_eq_right he]
         have hz : ∀ f w : ℕ × ℤ, (if e = f + w then
             (if (j + e.1, l + e.2) ∈ Event
               then fpDist s f * iidSum hold p w else 0)
           else 0) = 0 := by
           intro f w
-          rw [if_neg he]
+          rw [ite_eq_right he]
           exact ite_self 0
         symm
         simp only [hz, tsum_zero]
@@ -5193,16 +5193,16 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
       _ = ∑' (f : ℕ × ℤ) (e : ℕ × ℤ) (w : ℕ × ℤ), (if e = f + w then
             (if (j + e.1, l + e.2) ∈ Event
               then fpDist s f * iidSum hold p w else 0)
-          else 0) := ENNReal.tsum_comm
+          else 0) := tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ) (e : ℕ × ℤ), (if e = f + w then
             (if (j + e.1, l + e.2) ∈ Event
               then fpDist s f * iidSum hold p w else 0)
-          else 0) := tsum_congr fun f => ENNReal.tsum_comm
+          else 0) := tsum_congr fun f => tsum_comm
       _ = ∑' (f : ℕ × ℤ) (w : ℕ × ℤ),
             (if (j + (f + w).1, l + (f + w).2) ∈ Event
               then fpDist s f * iidSum hold p w else 0) := by
           refine tsum_congr fun f => tsum_congr fun w => ?_
-          rw [tsum_eq_single (f + w) (fun e he => if_neg he), if_pos rfl]
+          rw [tsum_eq_single (f + w) (fun e he => ite_eq_right he), ite_eq_left rfl]
   -- per Hold displacement w: the first-passage column mass over the band union
   have hinner : ∀ w : ℕ × ℤ,
       ∑' f : ℕ × ℤ, (if (j + (f + w).1, l + (f + w).2) ∈ Event
@@ -5276,23 +5276,23 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
         (if (j + (f + w).1, l + (f + w).2) ∈ Event then fpDist s f else 0)
         ≤ ∑' x : ℕ, (if (x : ℤ) ∈ {y : ℤ | ∃ σ ∈ S, |(y : ℝ) - (σ : ℝ)| ≤ W}
             then G x else 0) := by
-      rw [ENNReal.tsum_prod']
-      refine ENNReal.tsum_le_tsum fun x => ?_
+      rw [tsum_prod']
+      refine tsum_le_tsum fun x => ?_
       by_cases hx : (∃ t' ∈ F.T, (s' : ℝ) ≤ t'.2.2
           ∧ |(t'.2.1 : ℝ) - t'.2.2 / Real.log 2 - (t₀.2.1 : ℝ)| ≤ W
           ∧ |((j + x + w.1 : ℕ) : ℝ) - (t'.1 : ℝ)| ≤ W)
-      · rw [if_pos (hcond_mem x hx)]
+      · rw [ite_eq_left (hcond_mem x hx)]
         calc ∑' y : ℤ, (if (j + ((x, y) + w).1, l + ((x, y) + w).2) ∈ Event
               then fpDist s (x, y) else 0)
             ≤ ∑' y : ℤ, fpDist s (x, y) :=
-              ENNReal.tsum_le_tsum fun y => by
+              tsum_le_tsum fun y => by
                 split_ifs
                 exacts [le_rfl, zero_le]
           _ ≤ G x := hcolE x
       · have hz : ∀ y : ℤ, (if (j + ((x, y) + w).1, l + ((x, y) + w).2) ∈ Event
             then fpDist s (x, y) else 0) = 0 := by
           intro y
-          rw [if_neg (fun hc => hx ((hmem_iff (x, y)).mp hc))]
+          rw [ite_eq_right (fun hc => hx ((hmem_iff (x, y)).mp hc))]
         rw [tsum_congr hz, tsum_zero]
         exact zero_le
     refine hsum2.trans ?_
@@ -5332,7 +5332,10 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
           = ∑' a : A, (ENNReal.ofReal (C' / Real.sqrt (1 + (s : ℝ)))
               * ENNReal.ofReal (Gweight (1 + (s : ℝ))
                   (cB * ((((φ a) : ℤ) : ℝ) - (s : ℝ) / 4)))) := tsum_congr hval
-        _ ≤ _ := ENNReal.tsum_comp_le_tsum_of_injective hφinj _
+        _ ≤ _ := tsum_comp_le_tsum_of_injective hφinj
+            (fun u : {y : ℤ | ∃ σ ∈ S, |(y : ℝ) - (σ : ℝ)| ≤ W} =>
+              ENNReal.ofReal (C' / Real.sqrt (1 + (s : ℝ)))
+                * ENNReal.ofReal (Gweight (1 + (s : ℝ)) (cB * (((u : ℤ) : ℝ) - (s : ℝ) / 4))))
     refine hsub.trans ?_
     rw [ENNReal.tsum_mul_left]
     calc ENNReal.ofReal (C' / Real.sqrt (1 + (s : ℝ)))
@@ -5349,14 +5352,14 @@ theorem encounter_separated_sum_core (cB C' K : ℝ)
   -- sum over the Hold displacement: total iid mass is 1
   have hTle : T ≤ ENNReal.ofReal ((C' / Real.sqrt (1 + (s : ℝ)))
       * ((2 * W + 1) * (4 + K * Real.sqrt (1 + (s : ℝ)) / (⌊D / 2⌋₊ : ℝ)))) := by
-    rw [hexp, ENNReal.tsum_comm]
+    rw [hexp, tsum_comm]
     calc ∑' (w : ℕ × ℤ) (f : ℕ × ℤ),
         (if (j + (f + w).1, l + (f + w).2) ∈ Event
           then fpDist s f * iidSum hold p w else 0)
         ≤ ∑' w : ℕ × ℤ, iidSum hold p w
             * ENNReal.ofReal ((C' / Real.sqrt (1 + (s : ℝ)))
               * ((2 * W + 1) * (4 + K * Real.sqrt (1 + (s : ℝ)) / (⌊D / 2⌋₊ : ℝ)))) :=
-          ENNReal.tsum_le_tsum hinner
+          tsum_le_tsum hinner
       _ = (∑' w : ℕ × ℤ, iidSum hold p w)
             * ENNReal.ofReal ((C' / Real.sqrt (1 + (s : ℝ)))
               * ((2 * W + 1) * (4 + K * Real.sqrt (1 + (s : ℝ)) / (⌊D / 2⌋₊ : ℝ)))) :=

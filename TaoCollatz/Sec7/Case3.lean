@@ -299,7 +299,7 @@ theorem Q_le_walk_damped (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0
         exact ne_top_of_le_ne_top (by simp)
           (PMF.tsum_mul_ofReal_le_one hold _ (fun d => Q_le_one _ _ _ hε _ _))
       rw [hlift, ← ENNReal.tsum_mul_left]
-      refine ENNReal.tsum_le_tsum fun d => ?_
+      refine tsum_le_tsum fun d => ?_
       -- reorder the constant damping factor inside
       rw [← mul_assoc, mul_comm (ENNReal.ofReal (Real.exp _)) (hold d), mul_assoc]
       refine mul_le_mul_right ?_ (hold d)
@@ -345,7 +345,7 @@ theorem Q_le_walk_damped (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0
                     ⟨hW, by simpa using hin⟩
                   rw [Set.indicator_of_mem hW, Set.indicator_of_mem hmem]
                 · rw [Set.indicator_of_notMem hW,
-                    Set.indicator_of_notMem (fun hmem => hW hmem.1)]
+                    Set.indicator_of_notMem (s := W ∩ {q : ℕ × ℤ | q.1 ≤ half}) (fun hmem => hW hmem.1)]
               have hstep : ∀ p ∈ Finset.range P,
                   Set.indicator (W ∩ {q : ℕ × ℤ | q.1 ≤ half}) (1 : ℕ × ℤ → ℝ)
                     (j + (pathSum (Fin.cons d w) (p + 1)).1,
@@ -383,7 +383,7 @@ theorem Q_le_damped_iter (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0
                 (j + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2)) *
             Q half W ε (j + e.1 + (pathSum v P).1) (l + e.2 + (pathSum v P).2)) := by
   refine le_trans (Q_le_fpDist_expect half W ε hε s j l) ?_
-  refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
+  refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
   exact Q_le_walk_damped half W ε hε P (j + e.1) (l + e.2)
 
 /-! ### The prefix-marginal law: post-passage positions are `fpDistPlus` -/
@@ -405,8 +405,8 @@ theorem iid_pathSum_law :
     rw [PMF.tsum_iid_zero_mul hold (fun v : Fin 0 → ℕ × ℤ => f (pathSum v 0))]
     rw [iidSum_zero]
     rw [tsum_eq_single (0 : ℕ × ℤ) (fun d hd => by
-      rw [PMF.pure_apply, if_neg hd, zero_mul])]
-    rw [PMF.pure_apply, if_pos rfl, one_mul, pathSum_zero]
+      rw [PMF.pure_apply, ite_eq_right hd, zero_mul])]
+    rw [PMF.pure_apply, ite_eq_left rfl, one_mul, pathSum_zero]
   | succ T IH =>
     intro p hp f
     rw [PMF.tsum_iid_succ_mul hold T (fun v => f (pathSum v p))]
@@ -421,8 +421,8 @@ theorem iid_pathSum_law :
       rw [tsum_congr fun d => by rw [hinner d]]
       rw [ENNReal.tsum_mul_right, hold.tsum_coe, one_mul, iidSum_zero]
       rw [tsum_eq_single (0 : ℕ × ℤ) (fun d hd => by
-        rw [PMF.pure_apply, if_neg hd, zero_mul])]
-      rw [PMF.pure_apply, if_pos rfl, one_mul]
+        rw [PMF.pure_apply, ite_eq_right hd, zero_mul])]
+      rw [PMF.pure_apply, ite_eq_left rfl, one_mul]
     · -- p = q+1: head-peel both sides
       obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le hppos
       rw [tsum_congr fun d : ℕ × ℤ => by
@@ -710,7 +710,7 @@ theorem encStep_barrier_of_count_eq {n ξ : ℕ} (F : TriangleFamily n ξ) (R g 
     dsimp only at h
     omega
   · rename_i hq
-    rw [dif_neg hq]
+    rw [dite_eq_right hq]
 
 /-- If the count is flat over a time window, the barrier is flat too. -/
 theorem encFoldAt_barrier_of_count_eq {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ)
@@ -958,7 +958,7 @@ theorem encFoldAt_count_step {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ)
         (if q₀ + pathSum v (p + D + i + 1) ∈ whiteStrip n ξ then 1 else 0) = 1 := by
       intro i hi
       simp only [Finset.mem_range] at hi
-      exact if_pos (hall (p + D + i + 1) (by omega) (by omega))
+      exact ite_eq_left (hall (p + D + i + 1) (by omega) (by omega))
     have hsub : (Finset.range (K + 1)).sum
         (fun i => if q₀ + pathSum v (p + D + i + 1) ∈ whiteStrip n ξ then 1 else 0)
         = K + 1 := by
@@ -1011,7 +1011,7 @@ theorem encFoldAt_count_step {n ξ : ℕ} (F : TriangleFamily n ξ) (R g : ℕ)
       congr 1
       omega
     rw [hstep, encStep]
-    rw [dif_pos (by
+    rw [dite_eq_left (by
       rw [hposr]
       exact ⟨hcol, hdeep, hblack, hbarrier⟩)]
   have hflat1 := hflat (r - 1) (by omega) (by omega)
@@ -1445,11 +1445,11 @@ theorem reaches_fewWhite_mass_le_core (ε₀ : ℝ) (g : ℕ)
     apply mul_le_mul_of_nonneg_left _ ENNReal.toReal_nonneg
     by_cases hev : R ≤ ((List.ofFn v).foldl (encStep F R g) (encInit q₀.1 q₀.2)).count
         ∧ ((List.ofFn v).foldl (encStep F R g) (encInit q₀.1 q₀.2)).cumWhite ≤ K
-    · rw [if_pos hev]
+    · rw [ite_eq_left hev]
       split_ifs with henc
       · exact le_refl 1
       · exact absurd (encVal_ge_of_reaches F R g K ε q₀ (List.ofFn v) hev.1 hev.2) henc
-    · rw [if_neg hev]; positivity
+    · rw [ite_eq_right hev]; positivity
   -- both series dominated by the PMF mass, hence summable
   have hbound : ∀ v : Fin T → ℕ × ℤ,
       (hold.iid T v).toReal *
@@ -1722,10 +1722,10 @@ theorem few_white_pointwise_split {n ξ : ℕ} (F : TriangleFamily n ξ)
   set T3 : ℝ≥0∞ := ENNReal.ofReal (if (0.9 : ℝ) * (m : ℝ) ≤ ((e.1 + (pathSum v P).1 : ℕ) : ℝ)
       then (1 : ℝ) else 0) with hT3def
   by_cases hfew : Nw ≤ (K : ℝ)
-  · rw [if_pos hfew, ENNReal.ofReal_one]
+  · rw [ite_eq_left hfew, ENNReal.ofReal_one]
     by_cases hcol : (0.9 : ℝ) * (m : ℝ) ≤ ((e.1 + (pathSum v P).1 : ℕ) : ℝ)
     · -- bad column: `T3 = 1`.
-      have hT3one : T3 = 1 := by rw [hT3def, if_pos hcol, ENNReal.ofReal_one]
+      have hT3one : T3 = 1 := by rw [hT3def, ite_eq_left hcol, ENNReal.ofReal_one]
       calc (1 : ℝ≥0∞) = T3 := hT3one.symm
         _ ≤ T1 + T2 + T3 := self_le_add_left _ _
     · -- good column: depth holds, apply the dichotomy.
@@ -1756,7 +1756,7 @@ theorem few_white_pointwise_split {n ξ : ℕ} (F : TriangleFamily n ξ)
       rcases hdich with ⟨hreach, hcw⟩ | ⟨p, hp, t, ht, hmem, hbig⟩
       · -- reach: `T1 = 1`.
         have hT1one : T1 = 1 := by
-          rw [hT1def, if_pos ⟨hreach, hcw⟩, ENNReal.ofReal_one]
+          rw [hT1def, ite_eq_left ⟨hreach, hcw⟩, ENNReal.ofReal_one]
         calc (1 : ℝ≥0∞) = T1 := hT1one.symm
           _ ≤ T1 + T2 := self_le_add_right _ _
           _ ≤ T1 + T2 + T3 := self_le_add_right _ _
@@ -1785,7 +1785,7 @@ theorem few_white_pointwise_split {n ξ : ℕ} (F : TriangleFamily n ξ)
         calc (1 : ℝ≥0∞) ≤ T2 := hT2ge
           _ ≤ T1 + T2 := self_le_add_left _ _
           _ ≤ T1 + T2 + T3 := self_le_add_right _ _
-  · rw [if_neg hfew, ENNReal.ofReal_zero]
+  · rw [ite_eq_right hfew, ENNReal.ofReal_zero]
     exact zero_le
 
 open scoped Classical in
@@ -1837,7 +1837,7 @@ theorem few_white_reach_mass_le_at (A : ℝ) :
       (by push_cast; nlinarith [hRbound])
     rw [ENNReal.le_ofReal_iff_toReal_le hSne hval, hbridge, ← hexp]
     exact hr
-  refine le_trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right (hinner e) _) ?_
+  refine le_trans (tsum_le_tsum fun e => mul_le_mul_right (hinner e) _) ?_
   rw [ENNReal.tsum_mul_right, (fpDist s).tsum_coe, one_mul]
 
 open scoped Classical in
@@ -2162,10 +2162,10 @@ theorem few_white_estar_mass_le_at (A : ℝ) (hA : 0 < A) :
     calc (∑' e : ℕ × ℤ, fpDist s e * ∑' v : Fin P → ℕ × ℤ, hold.iid P v *
             Set.indicator _ (1 : ℕ × ℤ → ℝ≥0∞) _)
         ≤ ∑' e : ℕ × ℤ, fpDist s e * 1 := by
-          refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
+          refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
           calc (∑' v : Fin P → ℕ × ℤ, hold.iid P v * Set.indicator _ (1 : ℕ × ℤ → ℝ≥0∞) _)
               ≤ ∑' v : Fin P → ℕ × ℤ, hold.iid P v * 1 :=
-                ENNReal.tsum_le_tsum fun v => mul_le_mul_right (hind_le1 _ _) _
+                tsum_le_tsum fun v => mul_le_mul_right (hind_le1 _ _) _
             _ = 1 := by rw [ENNReal.tsum_mul_right, (hold.iid P).tsum_coe, one_mul]
       _ = 1 := by rw [ENNReal.tsum_mul_right, (fpDist s).tsum_coe, one_mul]
   have hGne : ∀ p, G p ≠ ⊤ := fun p => ne_top_of_le_ne_top ENNReal.one_ne_top (hGle1 p)
@@ -2186,7 +2186,7 @@ theorem few_white_estar_mass_le_at (A : ℝ) (hA : 0 < A) :
               (1 : ℕ × ℤ → ℝ≥0∞)
               (n / 2 - m - 1 + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2) from
         tsum_congr fun v => by rw [Finset.mul_sum]]
-    exact Summable.tsum_finsetSum (fun p _ => ENNReal.summable)
+    exact Summable.tsum_finsetSum (fun p _ => CompleteLattice.summable)
   have hswap : (∑' e : ℕ × ℤ, fpDist s e * ∑' v : Fin P → ℕ × ℤ, hold.iid P v *
         (∑ p ∈ Finset.range (P + 1),
           Set.indicator (bigTriangleSet F ⌊(4 : ℝ) ^ A' * (1 + (p : ℝ)) ^ 3⌋₊)
@@ -2201,7 +2201,7 @@ theorem few_white_estar_mass_le_at (A : ℝ) (hA : 0 < A) :
                 (1 : ℕ × ℤ → ℝ≥0∞)
                 (n / 2 - m - 1 + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2) from
         tsum_congr fun e => by rw [hstep1 e, Finset.mul_sum]]
-    rw [Summable.tsum_finsetSum (fun p _ => ENNReal.summable)]
+    rw [Summable.tsum_finsetSum (fun p _ => CompleteLattice.summable)]
   rw [hswap]
   -- the deep-hyp bridge `(m+1)^0.8 < s` and the ℕ depth identity `n/2-(n/2-m-1) = m+1`.
   have hmC : (10 : ℝ) ^ (30 : ℕ) ≤ (m : ℝ) := by exact_mod_cast hmCthr
@@ -2404,7 +2404,7 @@ theorem col_tail_mass_le_core (A : ℝ) (_hA : 0 < A) (P : ℕ) (hP1 : 1 ≤ P)
       ≤ Set.indicator {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} 1 x := by
     intro x
     by_cases h : (0.9 : ℝ) * (m : ℝ) ≤ ((x.1 : ℕ) : ℝ)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have hmem2 : x ∈ {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} := by
         show 2 * D ≤ |((x.1 : ℕ) : ℝ) - (s : ℝ) / 4|
         have hstep : 2 * D ≤ ((x.1 : ℕ) : ℝ) - (s : ℝ) / 4 := by
@@ -2415,7 +2415,7 @@ theorem col_tail_mass_le_core (A : ℝ) (_hA : 0 < A) (P : ℕ) (hP1 : 1 ≤ P)
           nlinarith [hsbound, h, hm32]
         exact le_trans hstep (le_abs_self _)
       rw [Set.indicator_of_mem hmem2, Pi.one_apply]
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       rw [Set.indicator_apply]; split_ifs <;> norm_num
   -- lift the containment through `fpDistPlus`, then compare via `fpDistPlus_col_tail`.
   set RHS : ℝ≥0∞ := ∑' x : ℕ × ℤ, fpDistPlus s P x *
@@ -2423,14 +2423,14 @@ theorem col_tail_mass_le_core (A : ℝ) (_hA : 0 < A) (P : ℕ) (hP1 : 1 ≤ P)
     with hRHSdef
   have hUB : (∑' x : ℕ × ℤ, fpDistPlus s P x * g x) ≤ RHS := by
     rw [hRHSdef]
-    refine ENNReal.tsum_le_tsum fun x => mul_le_mul_right ?_ _
+    refine tsum_le_tsum fun x => mul_le_mul_right ?_ _
     rw [hgdef]; exact ENNReal.ofReal_le_ofReal (hcont x)
   have hRHSle1 : RHS ≤ 1 := by
     rw [hRHSdef]
     calc (∑' x : ℕ × ℤ, fpDistPlus s P x *
           ENNReal.ofReal (Set.indicator {q : ℕ × ℤ | 2 * D ≤ |(q.1 : ℝ) - (s : ℝ) / 4|} 1 x))
         ≤ ∑' x : ℕ × ℤ, fpDistPlus s P x * 1 := by
-          refine ENNReal.tsum_le_tsum fun x => mul_le_mul_right ?_ _
+          refine tsum_le_tsum fun x => mul_le_mul_right ?_ _
           refine ENNReal.ofReal_le_one.mpr ?_
           rw [Set.indicator_apply]; split_ifs <;> norm_num
       _ = 1 := by rw [ENNReal.tsum_mul_right, (fpDistPlus s P).tsum_coe, one_mul]
@@ -2719,8 +2719,8 @@ theorem few_white_mass_le_core (A : ℝ) (hA : 0 < A)
             ≤ (K : ℝ) then (1 : ℝ) else 0))
       ≤ ∑' e : ℕ × ℤ, fpDist s e * ∑' v : Fin P → ℕ × ℤ,
           hold.iid P v * (I1 e v + I2 e v + I3 e v) := by
-    refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
-    refine ENNReal.tsum_le_tsum fun v => ?_
+    refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
+    refine tsum_le_tsum fun v => ?_
     by_cases hv0 : hold.iid P v = 0
     · simp [hv0]
     · have hvsupp : v ∈ (hold.iid P).support := by rw [PMF.mem_support_iff]; exact hv0
@@ -2738,8 +2738,8 @@ theorem few_white_mass_le_core (A : ℝ) (hA : 0 < A)
         + (∑' v : Fin P → ℕ × ℤ, hold.iid P v * I2 e v)
         + (∑' v : Fin P → ℕ × ℤ, hold.iid P v * I3 e v) := by
       intro e
-      rw [tsum_congr fun v => by rw [mul_add, mul_add], ENNReal.tsum_add, ENNReal.tsum_add]
-    rw [tsum_congr fun e => by rw [inner e, mul_add, mul_add], ENNReal.tsum_add, ENNReal.tsum_add]
+      rw [tsum_congr fun v => by rw [mul_add, mul_add], tsum_add, tsum_add]
+    rw [tsum_congr fun e => by rw [inner e, mul_add, mul_add], tsum_add, tsum_add]
   refine le_trans hle ?_
   rw [key]
   -- the three terms, each `≤ 10^{−A−3}`.
@@ -2881,11 +2881,11 @@ theorem damping_expectation_le_at (A : ℝ) (hA : 0 < A) :
     rw [← ENNReal.ofReal_add hind0 (Real.rpow_nonneg (by norm_num) _)]
     refine ENNReal.ofReal_le_ofReal ?_
     by_cases h : NwE ≤ ((⌈((A + 3) * Real.log 10) / (epsBW : ℝ) ^ 3⌉₊ : ℕ) : ℝ)
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have hle1 : Real.exp (-((epsBW : ℝ) ^ 3) * NwE) ≤ 1 := by
         rw [Real.exp_le_one_iff]; nlinarith [mul_nonneg hε3nn hNw0]
       linarith [hle1, Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 10) (-A - 3)]
-    · rw [if_neg h]
+    · rw [ite_eq_right h]
       have hKge : ((A + 3) * Real.log 10) / (epsBW : ℝ) ^ 3
           ≤ ((⌈((A + 3) * Real.log 10) / (epsBW : ℝ) ^ 3⌉₊ : ℕ) : ℝ) := Nat.le_ceil _
       have hbig : (A + 3) * Real.log 10 < NwE * (epsBW : ℝ) ^ 3 :=
@@ -2895,8 +2895,8 @@ theorem damping_expectation_le_at (A : ℝ) (hA : 0 < A) :
           Real.rpow_def_of_pos (by norm_num) _]
         exact Real.exp_le_exp.mpr (by nlinarith [hbig])
       linarith [hexp]
-  refine le_trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun v => mul_le_mul_right (hpoint e v) _) _) ?_
+  refine le_trans (tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun v => mul_le_mul_right (hpoint e v) _) _) ?_
   -- Split the sum: few-white part + the (PMF-averaged) constant tail.
   have key :
       (∑' e : ℕ × ℤ, fpDist s e * ∑' v : Fin P → ℕ × ℤ, hold.iid P v *
@@ -2929,9 +2929,9 @@ theorem damping_expectation_le_at (A : ℝ) (hA : 0 < A) :
               then (1 : ℝ) else 0))
           + ENNReal.ofReal ((10 : ℝ) ^ (-A - 3)) := by
       intro e
-      rw [tsum_congr fun v => mul_add (hold.iid P v) _ _, ENNReal.tsum_add,
+      rw [tsum_congr fun v => mul_add (hold.iid P v) _ _, tsum_add,
         ENNReal.tsum_mul_right, (hold.iid P).tsum_coe, one_mul]
-    rw [tsum_congr fun e => by rw [inner e, mul_add (fpDist s e)], ENNReal.tsum_add,
+    rw [tsum_congr fun e => by rw [inner e, mul_add (fpDist s e)], tsum_add,
       ENNReal.tsum_mul_right, (fpDist s).tsum_coe, one_mul]
   rw [key]
   have hfew_app := hfew n ξ hξ F m hm hmn l hpos t ht hmem s hs hs1 hs2
@@ -3061,7 +3061,7 @@ theorem damping_column_mass_le_at (A : ℝ) (hA : 0 < A) :
     rw [← ENNReal.ofReal_mul hC10nn, ← ENNReal.ofReal_add hind0 (mul_nonneg hC10nn hEXPV0)]
     refine ENNReal.ofReal_le_ofReal ?_
     by_cases hcol : (0.9 : ℝ) * (m : ℝ) ≤ ((e.1 + (pathSum v P).1 : ℕ) : ℝ)
-    · rw [if_pos hcol]
+    · rw [ite_eq_left hcol]
       have hWT1 : WT ≤ 1 := by
         rw [hWTdef]
         refine Real.rpow_le_one_of_one_le_of_nonpos ?_ (by linarith)
@@ -3071,7 +3071,7 @@ theorem damping_column_mass_le_at (A : ℝ) (hA : 0 < A) :
         have := mul_le_mul hEXPV1 hWT1 hWT0 (by norm_num : (0 : ℝ) ≤ 1)
         linarith
       nlinarith [hmul, mul_nonneg hC10nn hEXPV0]
-    · rw [if_neg hcol]
+    · rw [ite_eq_right hcol]
       have hadvm : e.1 + (pathSum v P).1 < m := by
         have h09 : (0.9 : ℝ) * (m : ℝ) ≤ (m : ℝ) := by nlinarith [hmR.le]
         have : ((e.1 + (pathSum v P).1 : ℕ) : ℝ) < (m : ℝ) :=
@@ -3104,8 +3104,8 @@ theorem damping_column_mass_le_at (A : ℝ) (hA : 0 < A) :
             mul_le_mul_of_nonneg_left hWTbound hEXPV0
         _ = 0 + (10 : ℝ) ^ A * (m : ℝ) ^ (-A) * EXPV := by ring
   -- **Step 2 — apply the pointwise bound under the double sum.**
-  refine le_trans (ENNReal.tsum_le_tsum fun e => mul_le_mul_right
-    (ENNReal.tsum_le_tsum fun v => mul_le_mul_right (hpoint e v) _) _) ?_
+  refine le_trans (tsum_le_tsum fun e => mul_le_mul_right
+    (tsum_le_tsum fun v => mul_le_mul_right (hpoint e v) _) _) ?_
   -- **Step 3 — split the sum and factor the constant `10^A·m^{−A}` out of the damping part.**
   have heq :
       (∑' e : ℕ × ℤ, fpDist s e * ∑' v : Fin P → ℕ × ℤ, hold.iid P v *
@@ -3147,7 +3147,7 @@ theorem damping_column_mass_le_at (A : ℝ) (hA : 0 < A) :
             ENNReal.ofReal (Real.exp (-((epsBW : ℝ) ^ 3) * ∑ p ∈ Finset.range P,
               Set.indicator (whiteSet n ξ ∩ {q : ℕ × ℤ | q.1 ≤ n / 2}) 1
                 (n / 2 - m + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2)))),
-        ENNReal.tsum_add]
+        tsum_add]
       congr 1
       rw [tsum_congr fun v => mul_left_comm (hold.iid P v)
           (ENNReal.ofReal ((10 : ℝ) ^ A * (m : ℝ) ^ (-A)))
@@ -3156,7 +3156,7 @@ theorem damping_column_mass_le_at (A : ℝ) (hA : 0 < A) :
               (n / 2 - m + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2)))),
         ENNReal.tsum_mul_left]
     rw [tsum_congr fun e => by
-      rw [inner e, mul_add (fpDist s e)], ENNReal.tsum_add]
+      rw [inner e, mul_add (fpDist s e)], tsum_add]
     congr 1
     rw [tsum_congr fun e => mul_left_comm (fpDist s e)
         (ENNReal.ofReal ((10 : ℝ) ^ A * (m : ℝ) ^ (-A)))
@@ -3264,8 +3264,8 @@ theorem damped_iter_expectation_le_at (A : ℝ) (hA : 0 < A) :
                   Set.indicator (whiteSet n ξ ∩ {q : ℕ × ℤ | q.1 ≤ n / 2}) 1
                     (n / 2 - m + e.1 + (pathSum v p).1, l + e.2 + (pathSum v p).2)) *
                 ((max (n / 2 - (n / 2 - m + e.1 + (pathSum v P).1)) 1 : ℕ) : ℝ) ^ (-A))) := by
-    refine ENNReal.tsum_le_tsum fun e => mul_le_mul_right ?_ _
-    refine ENNReal.tsum_le_tsum fun v => ?_
+    refine tsum_le_tsum fun e => mul_le_mul_right ?_ _
+    refine tsum_le_tsum fun v => ?_
     by_cases hv0 : hold.iid P v = 0
     · simp [hv0]
     · refine mul_le_mul_right ?_ _

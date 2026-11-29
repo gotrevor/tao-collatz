@@ -3071,7 +3071,7 @@ private theorem T_fstTail_main_case2_cast_le_ten_pow :
     exact (mul_le_ten_pow (inv_nonneg.2 hg0.le) h32A hgInv).trans
       (ten_pow_mono (by norm_num))
   have hLogLin : ((T_logLin ε : ℕ) : ℝ) ≤ (10 : ℝ) ^ (44 : ℕ) :=
-    T_logLin_cast_le_ten_pow hε0 hεInv
+    T_logLin_cast_le_ten_pow (a := 20) hε0 hεInv
   have hρ0 : 0 < ρ := by dsimp [ρ]; positivity
   have hρInvEq : ρ⁻¹ = 32 * g⁻¹ := by
     dsimp [ρ]
@@ -3202,7 +3202,7 @@ private theorem T_holdTail_main_case2_cast_le_ten_pow :
     exact (mul_le_ten_pow (inv_nonneg.2 hρ0.le) h2A hρInv).trans
       (ten_pow_mono (by norm_num))
   have hLog : ((T_logLin ε : ℕ) : ℝ) ≤ (10 : ℝ) ^ (26 : ℕ) :=
-    T_logLin_cast_le_ten_pow hε0 hεInv
+    T_logLin_cast_le_ten_pow (a := 11) hε0 hεInv
   have hd0 : 0 < d := by dsimp [d]; positivity [delta_case2_pos]
   have hdInvEq : d⁻¹ = 4 * delta_case2⁻¹ := by
     dsimp [d]
@@ -3220,7 +3220,7 @@ private theorem T_holdTail_main_case2_cast_le_ten_pow :
       exact (mul_le_ten_pow (inv_nonneg.2 hρ0.le)
         (by norm_num : (2 : ℝ) ≤ (10 : ℝ) ^ (1 : ℕ)) hρInv).trans
         (ten_pow_mono (by norm_num))
-    exact T_expNeg_cast_le_ten_pow hr2 hd0
+    exact T_expNeg_cast_le_ten_pow (a := 3002) hr2 hd0
       (hr2Inv.trans (ten_pow_mono (by norm_num : (3 : ℕ) ≤ 3002))) hdInv
   have hs1 : (400 : ℝ) + T_logLin ε ≤ (10 : ℝ) ^ (27 : ℕ) :=
     (add_le_ten_pow

@@ -57,16 +57,16 @@ theorem pre_cons {n : ℕ} (a : ℕ) (w : Fin n → ℕ) (m : ℕ) :
   rw [Finset.sum_range_succ']
   have h0 : (if h : 0 < n + 1 then (Fin.cons a w : Fin (n + 1) → ℕ) ⟨0, h⟩ else 0)
       = a := by
-    rw [dif_pos (Nat.succ_pos n)]
+    rw [dite_eq_left (Nat.succ_pos n)]
     rfl
   have hi : ∀ i, (if h : i + 1 < n + 1 then (Fin.cons a w : Fin (n + 1) → ℕ) ⟨i + 1, h⟩
         else 0)
       = if h : i < n then w ⟨i, h⟩ else 0 := by
     intro i
     by_cases h : i < n
-    · rw [dif_pos (by omega : i + 1 < n + 1), dif_pos h]
+    · rw [dite_eq_left (by omega : i + 1 < n + 1), dite_eq_left h]
       rfl
-    · rw [dif_neg (by omega), dif_neg h]
+    · rw [dite_eq_right (by omega), dite_eq_right h]
   rw [h0, Finset.sum_congr rfl fun i _ => hi i]
   exact Nat.add_comm _ _
 
@@ -87,7 +87,7 @@ theorem bridge_vector_gen (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0 ≤ ε) :
   induction m with
   | zero =>
     intro half j l hm
-    rw [PMF.expect_iid_zero, Rcol, if_pos (by omega : half ≤ j)]
+    rw [PMF.expect_iid_zero, Rcol, ite_eq_left (by omega : half ≤ j)]
     simp
   | succ m IH =>
     intro half j l hm
@@ -157,7 +157,7 @@ theorem bridge_vector_gen (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0 ≤ ε) :
       rw [hhead]
       ring
     rw [tsum_congr fun a => by rw [hinner a]]
-    rw [Rcol, if_neg (by omega : ¬ half ≤ j)]
+    rw [Rcol, ite_eq_right (by omega : ¬ half ≤ j)]
     exact tsum_congr fun a => (mul_assoc _ _ _).symm
 
 open Classical in
@@ -222,7 +222,7 @@ theorem hold_tsum_step (g : ℕ × ℤ → ℝ≥0∞) :
     intro k
     show (if k + 2 = 0 then (0 : ℝ≥0∞) else 4⁻¹ * (3 * 4⁻¹) ^ (k + 2 - 1))
       = 3 * 4⁻¹ * (if k + 1 = 0 then (0 : ℝ≥0∞) else 4⁻¹ * (3 * 4⁻¹) ^ (k + 1 - 1))
-    rw [if_neg (by omega), if_neg (by omega),
+    rw [ite_eq_right (by omega), ite_eq_right (by omega),
       show k + 2 - 1 = (k + 1 - 1) + 1 from by omega, pow_succ]
     ring
   have hpas : ∀ b : ℕ, (if b = 3 then (0 : ℝ≥0∞) else pascal b)
@@ -236,7 +236,7 @@ theorem hold_tsum_step (g : ℕ × ℤ → ℝ≥0∞) :
     · simp [hb3]
     · by_cases hb2 : b < 2
       · simp [hb2, hb3]
-      · rw [if_neg hb3, if_neg hb2, if_neg (by tauto)]
+      · rw [ite_eq_right hb3, ite_eq_right hb2, ite_eq_right (by tauto)]
         have hone : (3 : ℝ≥0∞) * 4⁻¹ * (4 / 3) = 1 := by
           rw [div_eq_mul_inv,
             show (3 : ℝ≥0∞) * 4⁻¹ * (4 * 3⁻¹) = 3 * 3⁻¹ * (4⁻¹ * 4) from by ring,
@@ -251,9 +251,9 @@ theorem hold_tsum_step (g : ℕ × ℤ → ℝ≥0∞) :
       = 4⁻¹ * g (1, 3)
         + ∑' k : ℕ, geomQuarter (k + 2) * ∑' v : Fin (k + 1) → ℕ,
             (pascalNe3.iid (k + 1)) v * g (k + 2, (3 : ℤ) + ∑ i, (v i : ℤ)) := by
-    rw [hold_tsum_expand g, tsum_eq_zero_add' ENNReal.summable,
+    rw [hold_tsum_expand g, tsum_eq_zero_add' CompleteLattice.summable,
       show geomQuarter 0 = 0 from rfl, zero_mul, zero_add,
-      tsum_eq_zero_add' ENNReal.summable]
+      tsum_eq_zero_add' CompleteLattice.summable]
     congr 1
     · rw [hgq1]
       congr 1
@@ -265,7 +265,7 @@ theorem hold_tsum_step (g : ℕ × ℤ → ℝ≥0∞) :
           (pascalNe3.iid k) w * g (k + 1 + 1, (3 : ℤ) + (∑ i, (w i : ℤ)) + (b : ℤ)) := by
     intro b
     rw [hold_tsum_expand fun d => g (d.1 + 1, d.2 + (b : ℤ)),
-      tsum_eq_zero_add' ENNReal.summable,
+      tsum_eq_zero_add' CompleteLattice.summable,
       show geomQuarter 0 = 0 from rfl, zero_mul, zero_add]
     rfl
   -- the tail of hL1 equals the b-sum of hR through one iid-peel + Fubini
@@ -305,7 +305,7 @@ theorem hold_tsum_step (g : ℕ × ℤ → ℝ≥0∞) :
             * (geomQuarter (k + 1) * ∑' w : Fin k → ℕ,
                 (pascalNe3.iid k) w
                   * g (k + 1 + 1, (3 : ℤ) + (∑ i, (w i : ℤ)) + (a : ℤ))) :=
-          ENNReal.tsum_comm
+          tsum_comm
       _ = ∑' a : ℕ, 3 * 4⁻¹ * pascalNe3 a
             * ∑' k : ℕ, geomQuarter (k + 1) * ∑' w : Fin k → ℕ,
                 (pascalNe3.iid k) w
@@ -345,7 +345,7 @@ theorem hold_tsum_step_real (f : ℕ × ℤ → ℝ) (hf0 : ∀ d, 0 ≤ f d) (h
     intro b
     calc ∑' d : ℕ × ℤ, hold d * ENNReal.ofReal (f (d.1 + 1, d.2 + (b : ℤ)))
         ≤ ∑' d : ℕ × ℤ, hold d * 1 :=
-          ENNReal.tsum_le_tsum fun d => mul_le_mul_right
+          tsum_le_tsum fun d => mul_le_mul_right
             (ENNReal.ofReal_le_one.mpr (hf1 _)) _
       _ = 1 := by rw [tsum_congr fun d => mul_one (hold d), hold.tsum_coe]
   have hcb : ∀ b : ℕ, (if b = 3 then (0 : ℝ≥0∞) else pascal b) ≤ pascal b := by
@@ -356,7 +356,7 @@ theorem hold_tsum_step_real (f : ℕ × ℤ → ℝ) (hf0 : ∀ d, 0 ≤ f d) (h
     calc ∑' b : ℕ, (if b = 3 then (0 : ℝ≥0∞) else pascal b)
           * ∑' d : ℕ × ℤ, hold d * ENNReal.ofReal (f (d.1 + 1, d.2 + (b : ℤ)))
         ≤ ∑' b : ℕ, pascal b * 1 :=
-          ENNReal.tsum_le_tsum fun b => mul_le_mul' (hcb b) (hTle b)
+          tsum_le_tsum fun b => mul_le_mul' (hcb b) (hTle b)
       _ = 1 := by rw [tsum_congr fun b => mul_one (pascal b), pascal.tsum_coe]
   -- take toReal of hstep
   have h := congrArg ENNReal.toReal hstep
@@ -429,7 +429,7 @@ theorem bridge_renewal (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0 �
       intro j l hn
       rcases Nat.lt_or_ge j half with hj | hj
       · -- interior: j < half
-        rw [Rcol, if_neg (by omega : ¬ half ≤ j)]
+        rw [Rcol, ite_eq_right (by omega : ¬ half ≤ j)]
         -- rewrite each Rcol (j+1) (l+b) via the inductive hypothesis
         have hIH : ∀ b : ℕ, Rcol half W ε (j + 1) (l + (b : ℤ))
             = ∑' d : ℕ × ℤ, (hold d).toReal
@@ -476,23 +476,23 @@ theorem bridge_renewal (half : ℕ) (W : Set (ℕ × ℤ)) (ε : ℝ) (hε : 0 �
           simp only [Nat.cast_ofNat]
           have hrec := Q_rec half W ε (j + 1) (l + 3) (by omega)
           by_cases hW : ((j + 1 : ℕ), l + (3 : ℤ)) ∈ W
-          · rw [hp3, if_pos ⟨trivial, hW⟩, hrec, Set.indicator_of_mem hW,
+          · rw [hp3, ite_eq_left ⟨trivial, hW⟩, hrec, Set.indicator_of_mem hW,
               Pi.one_apply, mul_one, mul_assoc]
-          · rw [hp3, if_neg (fun h => hW h.2), hrec, Set.indicator_of_notMem hW,
+          · rw [hp3, ite_eq_right (fun h => hW h.2), hrec, Set.indicator_of_notMem hW,
               mul_zero, Real.exp_zero, one_mul, mul_assoc, one_mul]
         · -- the b ≠ 3 tail matches the hold_tsum_step_real tail
           refine tsum_congr fun b => ?_
           by_cases hb3 : b = 3
-          · rw [if_pos hb3, if_pos hb3, zero_mul]
-          · rw [if_neg hb3, if_neg hb3,
-              if_neg (fun h => hb3 h.1), mul_one]
+          · rw [ite_eq_left hb3, ite_eq_left hb3, zero_mul]
+          · rw [ite_eq_right hb3, ite_eq_right hb3,
+              ite_eq_right (fun h => hb3 h.1), mul_one]
             congr 1
             refine tsum_congr fun d => ?_
             congr 2
             · omega
             · ring
       · -- boundary: half ≤ j — every hold-atom exits the strip
-        rw [Rcol, if_pos hj]
+        rw [Rcol, ite_eq_left hj]
         symm
         calc ∑' d : ℕ × ℤ, (hold d).toReal * Q half W ε (j + d.1) (l + d.2)
             = ∑' d : ℕ × ℤ, (hold d).toReal := by

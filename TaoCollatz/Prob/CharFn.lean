@@ -80,14 +80,14 @@ theorem sum_pairChar (z : ZMod N × ZMod N) :
   rw [hsplit, sum_stdAddChar_mul, sum_stdAddChar_mul]
   rcases eq_or_ne z 0 with rfl | hz
   · simp [sq]
-  · rw [if_neg hz]
+  · rw [ite_eq_right hz]
     have : z.1 ≠ 0 ∨ z.2 ≠ 0 := by
       by_contra h
       push Not at h
       exact hz (Prod.ext h.1 h.2)
     rcases this with h1 | h2
-    · rw [if_neg h1, zero_mul]
-    · rw [if_neg h2, mul_zero]
+    · rw [ite_eq_right h1, zero_mul]
+    · rw [ite_eq_right h2, mul_zero]
 
 /-- The characteristic function `r̂(ξ)` of a PMF on the pair group (finite sum). -/
 noncomputable def charFn (r : PMF (ZMod N × ZMod N)) (ξ : ZMod N × ZMod N) : ℂ :=
@@ -125,9 +125,9 @@ theorem sum_map_mul_complex {α β : Type*} [Fintype α] [Fintype β] [Decidable
     _ = ∑ z, ((q z).toReal : ℂ) * g (φ z) := by
         refine Finset.sum_congr rfl fun z _ => ?_
         rw [Finset.sum_eq_single (φ z)
-          (fun y _ hy => by rw [if_neg hy, zero_mul])
+          (fun y _ hy => by rw [ite_eq_right hy, zero_mul])
           (fun h => absurd (Finset.mem_univ _) h)]
-        rw [if_pos rfl]
+        rw [ite_eq_left rfl]
 
 /-- Fourier inversion for PMFs on the pair group (paper pp.15–16, finite form). -/
 theorem charFn_inversion (r : PMF (ZMod N × ZMod N)) (x : ZMod N × ZMod N) :
@@ -150,9 +150,9 @@ theorem charFn_inversion (r : PMF (ZMod N × ZMod N)) (x : ZMod N × ZMod N) :
       _ = ((r x).toReal : ℂ) * (N : ℂ) ^ 2 := by
           rw [Finset.sum_eq_single x
             (fun y _ hy => by
-              rw [if_neg (fun h => hy (by rwa [add_neg_eq_zero] at h)), mul_zero])
+              rw [ite_eq_right (fun h => hy (by rwa [add_neg_eq_zero] at h)), mul_zero])
             (fun h => absurd (Finset.mem_univ _) h)]
-          rw [if_pos (by rw [add_neg_cancel])]
+          rw [ite_eq_left (by rw [add_neg_cancel])]
   have hN : ((N : ℂ) ^ 2) ≠ 0 := pow_ne_zero 2 (Nat.cast_ne_zero.mpr (NeZero.ne N))
   rw [hkey, mul_comm (((N : ℂ) ^ 2)⁻¹), mul_assoc, mul_inv_cancel₀ hN, mul_one]
 
@@ -177,10 +177,10 @@ theorem charFn_pure_zero (ξ : ZMod N × ZMod N) :
   rw [charFn, Finset.sum_eq_single (0 : ZMod N × ZMod N)
     (fun y _ hy => by
       rw [show ((PMF.pure (0 : ZMod N × ZMod N)) y) = 0 from by
-        rw [PMF.pure_apply, if_neg hy], ENNReal.toReal_zero, Complex.ofReal_zero,
+        rw [PMF.pure_apply, ite_eq_right hy], ENNReal.toReal_zero, Complex.ofReal_zero,
         zero_mul])
     (fun h => absurd (Finset.mem_univ _) h)]
-  rw [PMF.pure_apply, if_pos rfl, ENNReal.toReal_one, Complex.ofReal_one, one_mul,
+  rw [PMF.pure_apply, ite_eq_left rfl, ENNReal.toReal_one, Complex.ofReal_one, one_mul,
     pairChar_zero_right]
 
 /-- `charFn` of a translated PMF picks up the character of the shift. -/

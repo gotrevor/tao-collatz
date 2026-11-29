@@ -42,7 +42,7 @@ noncomputable def tilt (p : PMF M) (w : M → ℝ≥0∞) (hZ0 : tiltZ p w ≠ 0
     have h : ∑' d, p d * w d * (tiltZ p w)⁻¹ = 1 := by
       rw [ENNReal.tsum_mul_right, ← tiltZ, ENNReal.mul_inv_cancel hZ0 hZt]
     rw [← h]
-    exact ENNReal.summable.hasSum⟩
+    exact CompleteLattice.summable.hasSum⟩
 
 theorem tilt_apply (p : PMF M) (w : M → ℝ≥0∞) (hZ0 : tiltZ p w ≠ 0)
     (hZt : tiltZ p w ≠ ∞) (d : M) :
@@ -193,7 +193,7 @@ theorem tsum_mul_mul_sq_le {ι : Type*} (p u v : ι → ℝ≥0∞) :
       = ∑' d, ∑' e, (p d * (u d * v d)) * (p e * (u e * v e)) := hexpand
     _ ≤ ∑' d, ∑' e, ((p d * (u d) ^ 2) * (p e * (v e) ^ 2)
           + (p d * (v d) ^ 2) * (p e * (u e) ^ 2)) / 2 := by
-        refine ENNReal.tsum_le_tsum fun d => ENNReal.tsum_le_tsum fun e => ?_
+        refine tsum_le_tsum fun d => tsum_le_tsum fun e => ?_
         exact le_trans (hpoint d e) (le_of_eq (hhalf d e))
     _ = (∑' d, ∑' e, ((p d * (u d) ^ 2) * (p e * (v e) ^ 2)
           + (p d * (v d) ^ 2) * (p e * (u e) ^ 2))) / 2 := by
@@ -209,10 +209,10 @@ theorem tsum_mul_mul_sq_le {ι : Type*} (p u v : ι → ℝ≥0∞) :
             = ∑' d, ((p d * (u d) ^ 2) * ∑' e, p e * (v e) ^ 2
                 + (p d * (v d) ^ 2) * ∑' e, p e * (u e) ^ 2) :=
               tsum_congr fun d => by
-                rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+                rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
           _ = (∑' d, p d * (u d) ^ 2) * (∑' d, p d * (v d) ^ 2)
                 + (∑' d, p d * (v d) ^ 2) * (∑' d, p d * (u d) ^ 2) := by
-              rw [ENNReal.tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_right]
+              rw [tsum_add, ENNReal.tsum_mul_right, ENNReal.tsum_mul_right]
     _ = (∑' d, p d * (u d) ^ 2) * (∑' d, p d * (v d) ^ 2) := by
         rw [mul_comm (∑' d, p d * (v d) ^ 2) (∑' d, p d * (u d) ^ 2),
           ← ENNReal.div_add_div_same, ENNReal.add_halves]

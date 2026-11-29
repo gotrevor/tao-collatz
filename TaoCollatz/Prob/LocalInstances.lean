@@ -39,7 +39,7 @@ namespace TaoCollatz
 PMF on `ℕ` (some atom has positive mass, and `e^{λa} > 0`). -/
 theorem tiltZ_expW_ne_zero (p : PMF ℕ) (lam : ℝ) : tiltZ p (expW lam) ≠ 0 := by
   intro h
-  rw [tiltZ, ENNReal.tsum_eq_zero] at h
+  rw [tiltZ, tsum_eq_zero_iff] at h
   have hp : ∀ a : ℕ, p a = 0 := fun a => by
     have ha := h a
     rcases mul_eq_zero.mp ha with h0 | h0
@@ -230,7 +230,7 @@ theorem iidSum_nat_halfspace_le (p : PMF ℕ) {t : ℝ}
   have hZ0 := tiltZ_expW_ne_zero p t
   rw [← tiltZ_iidSum p (expW_zero t) (expW_add t) hZ0 hZt n, tiltZ,
     ← ENNReal.tsum_mul_left]
-  refine ENNReal.tsum_le_tsum fun L => ?_
+  refine tsum_le_tsum fun L => ?_
   split_ifs with h
   · have hw : ENNReal.ofReal (Real.exp a) ≤ expW t L := by
       rw [expW]
@@ -260,8 +260,8 @@ theorem iidSum_nat_tail_of_quad (p : PMF ℕ) (m : ℝ)
   · -- n = 0: point mass at the origin
     simp only [iidSum_zero]
     rw [tsum_eq_single (0 : ℕ) (fun L hL => by
-      rw [PMF.pure_apply, if_neg hL, ENNReal.toReal_zero, ite_self])]
-    rw [PMF.pure_apply, if_pos rfl, ENNReal.toReal_one]
+      rw [PMF.pure_apply, ite_eq_right hL, ENNReal.toReal_zero, ite_self])]
+    rw [PMF.pure_apply, ite_eq_left rfl, ENNReal.toReal_one]
     split_ifs with h0
     · have hlam0 : lam = 0 := by
         simp only [Nat.cast_zero, mul_zero, zero_sub, abs_neg, abs_zero] at h0
@@ -337,17 +337,17 @@ theorem iidSum_nat_tail_of_quad (p : PMF ℕ) (m : ℝ)
             + (if (L : ℝ) - m * n ≤ -lam then (iidSum p n) L else 0) := by
       intro L
       by_cases h0 : lam ≤ |(L : ℝ) - m * n|
-      · rw [if_pos h0]
+      · rw [ite_eq_left h0]
         rcases le_abs.mp h0 with h' | h'
-        · exact le_of_eq (if_pos h').symm |>.trans (self_le_add_right _ _)
+        · exact le_of_eq (ite_eq_left h').symm |>.trans (self_le_add_right _ _)
         · have hc : (L : ℝ) - m * n ≤ -lam := by linarith
-          exact le_of_eq (if_pos hc).symm |>.trans (self_le_add_left _ _)
-      · rw [if_neg h0]
+          exact le_of_eq (ite_eq_left hc).symm |>.trans (self_le_add_left _ _)
+      · rw [ite_eq_right h0]
         exact bot_le
     have hchain : (∑' L : ℕ, if lam ≤ |(L : ℝ) - m * n| then (iidSum p n) L else 0)
         ≤ 2 * ENNReal.ofReal B := by
-      refine le_trans (ENNReal.tsum_le_tsum hsplit) ?_
-      rw [ENNReal.tsum_add]
+      refine le_trans (tsum_le_tsum hsplit) ?_
+      rw [tsum_add]
       calc _ ≤ ENNReal.ofReal B + ENNReal.ofReal B := add_le_add hT1 hT2
         _ = 2 * ENNReal.ofReal B := (two_mul _).symm
     -- pass to `toReal`
@@ -653,7 +653,7 @@ theorem pascal_local_bound :
     (by
       have h : pascal 2 = 4⁻¹ := by
         show (if 2 < 2 then (0 : ℝ≥0∞) else ((2 - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ 2) = 4⁻¹
-        rw [if_neg (by omega)]
+        rw [ite_eq_right (by omega)]
         rw [show ((2 - 1 : ℕ) : ℝ≥0∞) = 1 from by norm_num, one_mul,
           ← ENNReal.inv_pow]
         norm_num

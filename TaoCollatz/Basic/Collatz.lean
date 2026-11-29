@@ -39,8 +39,8 @@ def syr (N : ℕ) : ℕ := oddPart (3 * N + 1)
 noncomputable def syrMin (N : ℕ) : ℕ := sInf (Set.range fun k => syr^[k] N)
 
 /-- `2 ^ (padicValNat 2 N)` divides `N`. -/
-theorem pow_padicValNat_two_dvd (N : ℕ) : 2 ^ (padicValNat 2 N) ∣ N :=
-  pow_padicValNat_dvd
+theorem pow_padicValNat_two_dvd (N : ℕ) : 2 ^ (padicValNat 2 N) ∣ N := by
+  rw [Nat.padicValNat_def]; exact pow_multiplicity_dvd 2 N
 
 /-- Extracting the exact 2-power recovers `N`. -/
 theorem two_pow_mul_oddPart (N : ℕ) : 2 ^ (padicValNat 2 N) * oddPart N = N :=
@@ -58,7 +58,8 @@ theorem oddPart_odd {N : ℕ} (hN : 0 < N) : oddPart N % 2 = 1 := by
   · -- if `oddPart N` were even, `2 ^ (v+1)` would divide `N`, contradiction
     exfalso
     obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero h
-    apply pow_succ_padicValNat_not_dvd (p := 2) hN.ne'
+    apply pow_succ_multiplicity_not_dvd (p := 2) hN.ne'
+    rw [← Nat.padicValNat_def]
     have hNeq : 2 ^ padicValNat 2 N * oddPart N = N := two_pow_mul_oddPart N
     exact ⟨k, by rw [pow_succ, mul_assoc, ← hk, hNeq]⟩
   · exact h
@@ -84,7 +85,8 @@ theorem two_pow_val_mul_syr' (M : ℕ) :
 /-- `padicValNat 2` vanishes on odd numbers. -/
 theorem padicValNat_two_of_odd {a : ℕ} (h : a % 2 = 1) : padicValNat 2 a = 0 := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  exact padicValNat.eq_zero_of_not_dvd (by rw [Nat.dvd_iff_mod_eq_zero]; omega)
+  rw [Nat.padicValNat_def]
+  exact multiplicity_eq_zero_of_not_dvd (by rw [Nat.dvd_iff_mod_eq_zero]; omega)
 
 /-- The odd part of an odd number is itself. -/
 theorem oddPart_of_odd {a : ℕ} (h : a % 2 = 1) : oddPart a = a := by
@@ -94,8 +96,9 @@ theorem oddPart_of_odd {a : ℕ} (h : a % 2 = 1) : oddPart a = a := by
 theorem padicValNat_two_two_mul {a : ℕ} (ha : 0 < a) :
     padicValNat 2 (2 * a) = padicValNat 2 a + 1 := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have h22 : padicValNat 2 2 = 1 := padicValNat_self
-  rw [padicValNat.mul (by norm_num) ha.ne', h22]; omega
+  have h22 : padicValNat 2 2 = 1 := by rw [Nat.padicValNat_def]; exact Nat.Prime.multiplicity_self
+  simp only [Nat.padicValNat_def] at h22 ⊢
+  rw [Nat.multiplicity_mul (by norm_num) ha.ne', h22]; omega
 
 /-- The odd part is invariant under doubling. -/
 theorem oddPart_two_mul {a : ℕ} (ha : 0 < a) : oddPart (2 * a) = oddPart a := by
@@ -136,7 +139,7 @@ theorem col_iterate_oddPart : ∀ a : ℕ, 0 < a → col^[padicValNat 2 a] a = o
       have hval : padicValNat 2 a = padicValNat 2 (a / 2) + 1 := by
         conv_lhs => rw [← hxeq]
         rw [padicValNat_two_two_mul ha2]
-      have hcol : col a = a / 2 := by unfold col; rw [if_neg hodd]
+      have hcol : col a = a / 2 := by unfold col; rw [ite_eq_right hodd]
       have hop : oddPart (a / 2) = oddPart a := by
         conv_rhs => rw [← hxeq]
         rw [oddPart_two_mul ha2]
@@ -159,7 +162,7 @@ theorem col_reaches_syr {N : ℕ} (hN : 0 < N) :
     calc col^[padicValNat 2 (3 * M + 1) + 1 + k] N
         = oddPart (3 * M + 1) := by
           rw [Function.iterate_add_apply, hk, Function.iterate_succ_apply,
-            show col M = 3 * M + 1 from by unfold col; rw [if_pos hModd],
+            show col M = 3 * M + 1 from by unfold col; rw [ite_eq_left hModd],
             col_iterate_oddPart (3 * M + 1) (by positivity)]
       _ = syr M := rfl
       _ = syr^[j + 1] (oddPart N) := by
@@ -181,7 +184,7 @@ theorem oddPart_col_iterate {N : ℕ} (hN : 0 < N) :
     · refine ⟨j + 1, ?_⟩
       have hox : oddPart x = x := oddPart_of_odd hodd
       calc oddPart (col x) = oddPart (3 * x + 1) := by
-              rw [show col x = 3 * x + 1 from by unfold col; rw [if_pos hodd]]
+              rw [show col x = 3 * x + 1 from by unfold col; rw [ite_eq_left hodd]]
         _ = syr x := rfl
         _ = syr (oddPart x) := by rw [hox]
         _ = syr^[j + 1] (oddPart N) := by
@@ -191,7 +194,7 @@ theorem oddPart_col_iterate {N : ℕ} (hN : 0 < N) :
       have hxeq : 2 * (x / 2) = x := by omega
       have hop : oddPart (x / 2) = oddPart x := by
         conv_rhs => rw [← hxeq, oddPart_two_mul hx2]
-      rw [show col x = x / 2 from by unfold col; rw [if_neg hodd], hop, hj]
+      rw [show col x = x / 2 from by unfold col; rw [ite_eq_right hodd], hop, hj]
 
 /-- Paper (1.2): the Collatz minimum equals the Syracuse minimum of the odd part. -/
 theorem colMin_eq_syrMin_oddPart {N : ℕ} (hN : 0 < N) :

@@ -65,7 +65,7 @@ theorem passes_mono {x x' N : ℕ} (h : x ≤ x') : passes x N → passes x' N :
 theorem passLoc_le_of_passes {x N : ℕ} (h : passes x N) : passLoc x N ≤ x := by
   have hne : {n | syr^[n] N ≤ x}.Nonempty := h
   have hmem : syr^[passTime x N] N ≤ x := Nat.sInf_mem hne
-  rw [passLoc, if_pos h]
+  rw [passLoc, ite_eq_left h]
   exact hmem
 
 /-- A higher threshold is passed no later. -/
@@ -80,8 +80,8 @@ so its `Syrmin` is at least as small (paper p.17: `SyrN(Pass_x) ⊆ SyrN(Pass_{x
 theorem syrMin_passLoc_anti {x x' N : ℕ} (hxx' : x ≤ x') (h : passes x N) :
     syrMin (passLoc x' N) ≤ syrMin (passLoc x N) := by
   have h' : passes x' N := passes_mono hxx' h
-  have hloc' : passLoc x' N = syr^[passTime x' N] N := by rw [passLoc, if_pos h']
-  have hloc : passLoc x N = syr^[passTime x N] N := by rw [passLoc, if_pos h]
+  have hloc' : passLoc x' N = syr^[passTime x' N] N := by rw [passLoc, ite_eq_left h']
+  have hloc : passLoc x N = syr^[passTime x N] N := by rw [passLoc, ite_eq_left h]
   have hshift : passLoc x N = syr^[passTime x N - passTime x' N] (passLoc x' N) := by
     rw [hloc', ← Function.iterate_add_apply, hloc]
     congr 1
@@ -105,7 +105,7 @@ theorem descentEvent_mono {x x' N₀ : ℕ} (hxx' : x ≤ x') :
 theorem syrMin_le_of_descentEvent {x N₀ N : ℕ} (h : N ∈ descentEvent x N₀) :
     syrMin N ≤ N₀ := by
   obtain ⟨hp, hs⟩ := h
-  have hloc : passLoc x N = syr^[passTime x N] N := by rw [passLoc, if_pos hp]
+  have hloc : passLoc x N = syr^[passTime x N] N := by rw [passLoc, ite_eq_left hp]
   rw [hloc] at hs
   exact le_trans (syrMin_le_syrMin_iterate _ _) hs
 
@@ -152,20 +152,20 @@ theorem expect_indicator_map (p : PMF ℕ) (f : ℕ → ℕ) (E : Set ℕ) :
       = ∑' b, ∑' a, (if b ∈ E then (if b = f a then p a else 0) else 0) := by
         refine tsum_congr fun b => ?_
         by_cases hbE : b ∈ E
-        · simp only [if_pos hbE, PMF.map_apply]
+        · simp only [ite_eq_left hbE, PMF.map_apply]
           exact tsum_congr fun a => by congr
-        · simp only [if_neg hbE, tsum_zero]
+        · simp only [ite_eq_right hbE, tsum_zero]
     _ = ∑' a, ∑' b, (if b ∈ E then (if b = f a then p a else 0) else 0) :=
-        ENNReal.tsum_comm
+        tsum_comm
     _ = ∑' a, (if a ∈ f ⁻¹' E then p a else 0) := by
         refine tsum_congr fun a => ?_
         rw [tsum_eq_single (f a) (fun b hb => by
           by_cases hbE : b ∈ E
-          · rw [if_pos hbE, if_neg hb]
-          · rw [if_neg hbE])]
+          · rw [ite_eq_left hbE, ite_eq_right hb]
+          · rw [ite_eq_right hbE])]
         by_cases hE : f a ∈ E
-        · rw [if_pos hE, if_pos rfl, if_pos (Set.mem_preimage.mpr hE)]
-        · rw [if_neg hE, if_neg (fun h => hE (Set.mem_preimage.mp h))]
+        · rw [ite_eq_left hE, ite_eq_left rfl, ite_eq_left (Set.mem_preimage.mpr hE)]
+        · rw [ite_eq_right hE, ite_eq_right (fun h => hE (Set.mem_preimage.mp h))]
 
 /-- Union subadditivity for indicator expectations. -/
 theorem expect_indicator_union_le (p : PMF ℕ) (S T : Set ℕ) :
@@ -855,7 +855,6 @@ theorem window_bad_sum_atCX :
       ≤ C * (Real.log N₀) ^ (-c) * windowMass x (x ^ alpha) := by
     rw [hexpect_eq, div_le_iff₀ hmass_pos] at hcompl
     convert hcompl using 3
-    rfl
   -- bad set ⊆ complement of the descent event
   have hsubset : (logWindow x (x ^ alpha)).filter (· ∈ {N | N₀ < syrMin N})
       ⊆ (logWindow x (x ^ alpha)).filter (fun N => N ∈ Bᶜ) := by
@@ -969,7 +968,7 @@ theorem tao_syracuse_quantitative_sum_atCX :
       have h0 : logSum {N | N₀ < syrMin N} (oddInterval x) ≤ 0 := by
         unfold logSum
         rw [Finset.sum_filter]
-        refine le_of_eq (Finset.sum_eq_zero fun N hN => if_neg ?_)
+        refine le_of_eq (Finset.sum_eq_zero fun N hN => ite_eq_right ?_)
         rw [oddInterval, Finset.mem_filter, Finset.mem_range] at hN
         simp only [Set.mem_ofPred_eq, not_lt]
         have := syrMin_le_self N
@@ -1308,11 +1307,11 @@ theorem tao_syracuse_quantitative_atC :
     by_cases h : syrMin N ≤ N₀
     · have h1 : N ∈ {N | syrMin N ≤ N₀} := h
       have h2 : N ∉ {N | N₀ < syrMin N} := by simp only [Set.mem_ofPred_eq]; omega
-      rw [if_pos h1, if_neg h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_left h1, ite_eq_right h2, ite_eq_left (Set.mem_univ N)]
       ring
     · have h1 : N ∉ {N | syrMin N ≤ N₀} := h
       have h2 : N ∈ {N | N₀ < syrMin N} := by simp only [Set.mem_ofPred_eq]; omega
-      rw [if_neg h1, if_pos h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left (Set.mem_univ N)]
       ring
   have hB0 : (0 : ℝ) ≤ B := by
     rw [hBdef]; unfold logSum
@@ -1403,7 +1402,7 @@ theorem tao_syracuse (f : ℕ → ℝ) (hf : Tendsto f atTop atTop) :
     rw [hSgooddef, hDdef]; unfold logSum
     rw [Finset.sum_filter, Finset.sum_filter]
     refine Finset.sum_le_sum fun N _ => ?_
-    rw [if_pos (Set.mem_univ N)]
+    rw [ite_eq_left (Set.mem_univ N)]
     have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
     split_ifs <;> linarith
   -- the split: `{syrMin ≤ N₀} ⊆ {good} ∪ {N < M}` termwise
@@ -1413,21 +1412,21 @@ theorem tao_syracuse (f : ℕ → ℝ) (hf : Tendsto f atTop atTop) :
       ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun N _ => ?_
     by_cases h1 : N ∈ {N | syrMin N ≤ N₀}
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       have h1' : syrMin N ≤ N₀ := h1
       rcases le_or_gt M N with h2 | h2
       · have hgood : N ∈ {N | (syrMin N : ℝ) < f N} := by
           simp only [Set.mem_ofPred_eq]
           have hs : (syrMin N : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast h1'
           exact lt_of_le_of_lt hs (hM N h2)
-        rw [if_pos hgood]
+        rw [ite_eq_left hgood]
         have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
         split_ifs <;> linarith
       · have hsmall : N ∈ {N | N < M} := h2
-        rw [if_pos hsmall]
+        rw [ite_eq_left hsmall]
         have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
         split_ifs <;> linarith
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
       split_ifs <;> linarith
   -- `S2 ≤ SM` (the small terms live in `oddInterval M`)
@@ -1560,11 +1559,11 @@ theorem almostAllPos_oddPart_of_almostAllOdd (P : ℕ → Prop) (h : AlmostAllOd
     by_cases hPN : P N
     · have h1 : N ∈ {N | P N} := hPN
       have h2 : N ∉ {N | ¬ P N} := fun hc => hc hPN
-      rw [if_pos h1, if_neg h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_left h1, ite_eq_right h2, ite_eq_left (Set.mem_univ N)]
       ring
     · have h1 : N ∉ {N | P N} := hPN
       have h2 : N ∈ {N | ¬ P N} := hPN
-      rw [if_neg h1, if_pos h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left (Set.mem_univ N)]
       ring
   have hsplit_p : Gp + Bp = Dp := by
     rw [hGpdef, hBpdef, hDpdef]
@@ -1574,11 +1573,11 @@ theorem almostAllPos_oddPart_of_almostAllOdd (P : ℕ → Prop) (h : AlmostAllOd
     by_cases hPN : P (oddPart N)
     · have h1 : N ∈ {N | P (oddPart N)} := hPN
       have h2 : N ∉ {N | ¬ P (oddPart N)} := fun hc => hc hPN
-      rw [if_pos h1, if_neg h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_left h1, ite_eq_right h2, ite_eq_left (Set.mem_univ N)]
       ring
     · have h1 : N ∉ {N | P (oddPart N)} := hPN
       have h2 : N ∈ {N | ¬ P (oddPart N)} := hPN
-      rw [if_neg h1, if_pos h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left (Set.mem_univ N)]
       ring
   -- nonnegativity and normalizer sizes
   have hBo0 : (0 : ℝ) ≤ Bo := by
@@ -1695,11 +1694,11 @@ theorem tao_collatz_quantitative_spine_atCX :
     by_cases h : colMin N ≤ N₀
     · have h1 : N ∈ {N | colMin N ≤ N₀} := h
       have h2 : N ∉ {N | N₀ < colMin N} := by simp only [Set.mem_ofPred_eq]; omega
-      rw [if_pos h1, if_neg h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_left h1, ite_eq_right h2, ite_eq_left (Set.mem_univ N)]
       ring
     · have h1 : N ∉ {N | colMin N ≤ N₀} := h
       have h2 : N ∈ {N | N₀ < colMin N} := by simp only [Set.mem_ofPred_eq]; omega
-      rw [if_neg h1, if_pos h2, if_pos (Set.mem_univ N)]
+      rw [ite_eq_right h1, ite_eq_left h2, ite_eq_left (Set.mem_univ N)]
       ring
   have hB0 : (0 : ℝ) ≤ B := by
     rw [hBdef]; unfold logSum
@@ -1740,13 +1739,13 @@ theorem tao_collatz_quantitative_spine_atCX :
       simp only [Finset.mem_Icc] at hN
       exact hN.1
     by_cases h : N ∈ {N | N₀ < colMin N}
-    · rw [if_pos h]
+    · rw [ite_eq_left h]
       have h' : N₀ < colMin N := h
       have hgood : N ∈ {N | oddPart N ∈ {M | N₀ < syrMin M}} := by
         simp only [Set.mem_ofPred_eq]
         rwa [← colMin_eq_syrMin_oddPart (by omega : 0 < N)]
-      rw [if_pos hgood]
-    · rw [if_neg h]
+      rw [ite_eq_left hgood]
+    · rw [ite_eq_right h]
       have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
       split_ifs <;> linarith
   -- (1.2) pullback + C6a
@@ -1942,7 +1941,7 @@ theorem tao_collatz_spine (f : ℕ → ℝ) (hf : Tendsto f atTop atTop) :
     rw [hSgooddef, hDdef]; unfold logSum
     rw [Finset.sum_filter, Finset.sum_filter]
     refine Finset.sum_le_sum fun N _ => ?_
-    rw [if_pos (Set.mem_univ N)]
+    rw [ite_eq_left (Set.mem_univ N)]
     have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
     split_ifs <;> linarith
   -- the split: `{colMin ≤ N₀} ⊆ {good} ∪ {N < M}` termwise
@@ -1952,21 +1951,21 @@ theorem tao_collatz_spine (f : ℕ → ℝ) (hf : Tendsto f atTop atTop) :
       ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun N _ => ?_
     by_cases h1 : N ∈ {N | colMin N ≤ N₀}
-    · rw [if_pos h1]
+    · rw [ite_eq_left h1]
       have h1' : colMin N ≤ N₀ := h1
       rcases le_or_gt M N with h2 | h2
       · have hgood : N ∈ {N | (colMin N : ℝ) < f N} := by
           simp only [Set.mem_ofPred_eq]
           have hs : (colMin N : ℝ) ≤ (N₀ : ℝ) := by exact_mod_cast h1'
           exact lt_of_le_of_lt hs (hM N h2)
-        rw [if_pos hgood]
+        rw [ite_eq_left hgood]
         have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
         split_ifs <;> linarith
       · have hsmall : N ∈ {N | N < M} := h2
-        rw [if_pos hsmall]
+        rw [ite_eq_left hsmall]
         have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
         split_ifs <;> linarith
-    · rw [if_neg h1]
+    · rw [ite_eq_right h1]
       have h0 : (0 : ℝ) ≤ 1 / (N : ℝ) := by positivity
       split_ifs <;> linarith
   -- `S2 ≤ SM` (the small terms live in `Finset.Icc 1 M`)

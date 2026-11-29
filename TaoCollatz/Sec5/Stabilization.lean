@@ -69,7 +69,7 @@ theorem passLoc_odd (xn N : ℕ) (hN : N % 2 = 1) : passLoc xn N % 2 = 1 := by
 theorem passLoc_le (xn N : ℕ) : passLoc xn N ≤ xn ∨ passLoc xn N = 1 := by
   unfold passLoc
   split
-  · exact Or.inl (Nat.sInf_mem ‹passes xn N›)
+  · exact Or.inl (Nat.sInf_mem (s := {n | syr^[n] N ≤ xn}) ‹passes xn N›)
   · exact Or.inr rfl
 
 /-- The real bound `(passLoc ⌊x⌋₊ N : ℝ) ≤ x` for `x ≥ 1`. -/
@@ -223,9 +223,9 @@ theorem approxMainTerm_eq_sum_perNTerm (x : ℝ) (E : Set ℕ) (y : ℝ) :
 theorem tsum_ite_affine_of_sol (a b c N₀ : ℕ) (ha : 0 < a) (hsol : a * N₀ + b = c)
     (g : ℕ → ℝ≥0∞) :
     (∑' N, if a * N + b = c then g N else 0) = g N₀ := by
-  rw [tsum_eq_single N₀, if_pos hsol]
+  rw [tsum_eq_single N₀, ite_eq_left hsol]
   intro N hN
-  rw [if_neg]
+  rw [ite_eq_right]
   intro h
   exact hN (Nat.eq_of_mul_eq_mul_left ha (by omega))
 
@@ -234,7 +234,7 @@ masked tsum vanishes.  (Companion of `tsum_ite_affine_of_sol`.) -/
 theorem tsum_ite_affine_of_nosol (a b c : ℕ) (g : ℕ → ℝ≥0∞)
     (hns : ∀ N, ¬ (a * N + b = c)) :
     (∑' N, if a * N + b = c then g N else 0) = 0 := by
-  rw [tsum_congr (fun N => if_neg (hns N)), tsum_zero]
+  rw [tsum_congr (fun N => ite_eq_right (hns N)), tsum_zero]
 
 /-- **Point-mass value of `logUnifOdd`** (real form).  On the window, `logUnifOdd lo hi` puts real
 mass `(N)⁻¹ / windowMass lo hi` at `N` (`windowMass = ∑_{M∈W} 1/M`, the harmonic normaliser `D`); off
@@ -245,7 +245,7 @@ theorem logUnifOdd_apply_toReal {lo hi : ℝ} (h : (logWindow lo hi).Nonempty) (
       = if N ∈ logWindow lo hi then (N : ℝ)⁻¹ / windowMass lo hi else 0 := by
   rw [logUnifOdd_apply_of_nonempty h]
   by_cases hN : N ∈ logWindow lo hi
-  · rw [if_pos hN, if_pos hN, ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+  · rw [ite_eq_left hN, ite_eq_left hN, ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_natCast,
         windowMass]
     have hne : ∀ M ∈ logWindow lo hi, (M : ℝ≥0∞) ≠ 0 := by
       intro M hM
@@ -257,13 +257,13 @@ theorem logUnifOdd_apply_toReal {lo hi : ℝ} (h : (logWindow lo hi).Nonempty) (
       rw [ne_eq, ENNReal.inv_eq_top, Nat.cast_eq_zero]; exact fun h0 => hne M hM (by simp [h0])]
     refine Finset.sum_congr rfl fun M _ => ?_
     rw [ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  · rw [if_neg hN, if_neg hN]; simp
+  · rw [ite_eq_right hN, ite_eq_right hN]; simp
 
-/-- Point-mass value on the window (the `if_pos` case of `logUnifOdd_apply_toReal`). -/
+/-- Point-mass value on the window (the `ite_eq_left` case of `logUnifOdd_apply_toReal`). -/
 theorem logUnifOdd_apply_toReal_of_mem {lo hi : ℝ} (h : (logWindow lo hi).Nonempty)
     {N : ℕ} (hN : N ∈ logWindow lo hi) :
     (logUnifOdd lo hi N).toReal = (N : ℝ)⁻¹ / windowMass lo hi := by
-  rw [logUnifOdd_apply_toReal h, if_pos hN]
+  rw [logUnifOdd_apply_toReal h, ite_eq_left hN]
 
 open Classical in
 /-- **(5.19) single-value reduction of `perNTerm`.**  The inner affine mass
@@ -286,19 +286,19 @@ theorem perNTerm_pointmass (x : ℝ) (E : Set ℕ) (y : ℝ) (n : ℕ) :
   set k := n - mZero x with hk
   refine tsum_congr fun ā => tsum_congr fun M => ?_
   by_cases hcond : goodTuple x k ā ∧ Eprime x E M
-  · rw [if_pos hcond, if_pos hcond]
+  · rw [ite_eq_left hcond, ite_eq_left hcond]
     set b := fnat k ā with hb
     set c := M * 2 ^ pre ā k with hc
     by_cases hsolv : 3 ^ k ∣ (c - b) ∧ b ≤ c
-    · rw [if_pos hsolv]
+    · rw [ite_eq_left hsolv]
       obtain ⟨hdvd, hle⟩ := hsolv
       congr 1
       refine tsum_ite_affine_of_sol (3 ^ k) b c ((c - b) / 3 ^ k) (by positivity) ?_ _
       rw [Nat.mul_div_cancel' hdvd]; omega
-    · rw [if_neg hsolv,
+    · rw [ite_eq_right hsolv,
           tsum_ite_affine_of_nosol (3 ^ k) b c _ (fun N hN => hsolv ⟨⟨N, by omega⟩, by omega⟩)]
       simp
-  · rw [if_neg hcond, if_neg hcond]
+  · rw [ite_eq_right hcond, ite_eq_right hcond]
 
 -- **`mainZ` is `O(1)`** (`mainZ_bound`): stated and PROVED *below*, after `harmonic_to_Z` —
 -- its proof runs Tao's a-posteriori route `Z ≍ (log(4/3)/2)·ℙ(Pass∈E) = O(1)` (p.26) through the
@@ -380,14 +380,14 @@ theorem harmonic_reindex (x : ℝ) (E : Set ℕ) (q : ℕ) [NeZero q] (W : ZMod 
         W X * (if Eprime x E M ∧ (M : ZMod q) = X then (M : ℝ)⁻¹ else 0)
           = if (M : ZMod q) = X then W X * (M : ℝ)⁻¹ else 0 := by
       intro X; by_cases hX : (M : ZMod q) = X
-      · rw [if_pos (And.intro hEp hX), if_pos hX]
-      · rw [if_neg (fun h => hX h.2), if_neg hX, mul_zero]
+      · rw [ite_eq_left (And.intro hEp hX), ite_eq_left hX]
+      · rw [ite_eq_right (fun h => hX h.2), ite_eq_right hX, mul_zero]
     rw [Finset.sum_congr rfl (fun X _ => this X),
       Finset.sum_ite_eq Finset.univ (M : ZMod q) (fun X => W X * (M : ℝ)⁻¹),
-      if_pos (Finset.mem_univ _), if_pos hEp]
-  · rw [if_neg hEp]
+      ite_eq_left (Finset.mem_univ _), ite_eq_left hEp]
+  · rw [ite_eq_right hEp]
     refine (Finset.sum_eq_zero (fun X _ => ?_)).symm
-    rw [if_neg (fun h => hEp h.1), mul_zero]
+    rw [ite_eq_right (fun h => hEp h.1), mul_zero]
 
 /-- **Residue-class window as an arithmetic progression** (general AP reindex).  For modulus `q ≥ 1`, a
 real window `[lo, hi]` at least one period wide (`lo + q + 1 ≤ hi`, so the class is nonempty), and any
@@ -500,8 +500,8 @@ theorem harmonic_class_window_bound {lo hi : ℝ} (hlo : 1 ≤ lo) {q : ℕ} (hq
   have htsum : (∑' M : ℕ, if lo ≤ (M : ℝ) ∧ (M : ℝ) ≤ hi ∧ (M : ZMod q) = X then (M : ℝ)⁻¹ else 0)
       = ∑ M ∈ (Finset.Icc ⌈lo⌉₊ ⌊hi⌋₊).filter (fun M : ℕ => (M : ZMod q) = X), (M : ℝ)⁻¹ := by
     rw [tsum_eq_sum (s := (Finset.Icc ⌈lo⌉₊ ⌊hi⌋₊).filter (fun M : ℕ => (M : ZMod q) = X))
-      (fun M hM => if_neg (fun h => hM ((hcond M).mp h)))]
-    exact Finset.sum_congr rfl (fun M hM => if_pos ((hcond M).mpr hM))
+      (fun M hM => ite_eq_right (fun h => hM ((hcond M).mp h)))]
+    exact Finset.sum_congr rfl (fun M hM => ite_eq_left ((hcond M).mpr hM))
   rw [htsum, hAP]
   have hinj : ∀ i ∈ Finset.range count, ∀ j ∈ Finset.range count,
       a + q * i = a + q * j → i = j := fun i _ j _ h =>
@@ -674,8 +674,8 @@ theorem cn_bound_at :
         refine ⟨?_, ?_, hA.2⟩
         · rw [hlodef]; exact hA.1.2.2.2.1
         · rw [hidef]; exact hA.1.2.2.2.2
-      rw [if_pos hA, if_pos hwc]
-    · rw [if_neg hA]; split_ifs
+      rw [ite_eq_left hA, ite_eq_left hwc]
+    · rw [ite_eq_right hA]; split_ifs
       · exact inv_nonneg.mpr (Nat.cast_nonneg M)
       · exact le_rfl
   have hg_summ : Summable (fun M : ℕ =>
@@ -684,7 +684,7 @@ theorem cn_bound_at :
     refine summable_of_ne_finset_zero
       (s := (Finset.Icc ⌈lo⌉₊ ⌊hi⌋₊).filter (fun M : ℕ => (M : ZMod (3 ^ (n - mZero x))) = X))
       (fun b hb => ?_)
-    rw [if_neg]
+    rw [ite_eq_right]
     rintro ⟨h1, h2, h3⟩
     exact hb (by
       rw [Finset.mem_filter, Finset.mem_Icc, Nat.ceil_le, Nat.le_floor_iff hhipos.le]
@@ -775,7 +775,7 @@ theorem cn_class_summable (x : ℝ) (E : Set ℕ) (q : ℕ) (X : ZMod q) :
   refine summable_of_ne_finset_zero
     (s := Finset.range
       (⌊Real.exp (Real.log x ^ (0.7 : ℝ)) * (4 / 3) ^ mZero x * x⌋₊ + 1)) (fun b hb => ?_)
-  rw [if_neg]
+  rw [ite_eq_right]
   rintro ⟨hEp, _⟩
   refine hb (Finset.mem_range.mpr ?_)
   have hble : (b : ℝ) ≤ Real.exp (Real.log x ^ (0.7 : ℝ)) * (4 / 3) ^ mZero x * x := hEp.2.2.2.2
@@ -802,8 +802,8 @@ theorem harmZfine_eq_sum_cn (x : ℝ) (E : Set ℕ) (n : ℕ) :
           * ((syracZ (n - mZero x)) (M : ZMod (3 ^ (n - mZero x)))).toReal) * (M : ℝ)⁻¹ else 0 := by
     refine tsum_congr (fun M => ?_)
     by_cases h : Eprime x E M
-    · rw [if_pos h, if_pos h, div_eq_mul_inv]
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_left h, ite_eq_left h, div_eq_mul_inv]
+    · rw [ite_eq_right h, ite_eq_right h]
   rw [hconv, hreindex]
   refine Finset.sum_congr rfl (fun X _ => ?_)
   rw [cn]; ring
@@ -834,9 +834,9 @@ theorem mainZ_eq_sum_fiber_cn (x : ℝ) (E : Set ℕ) (n : ℕ) (hmn : mZero x �
             (M : ZMod (3 ^ (n - mZero x))))).toReal) * (M : ℝ)⁻¹ else 0 := by
     refine tsum_congr (fun M => ?_)
     by_cases h : Eprime x E M
-    · rw [if_pos h, if_pos h, div_eq_mul_inv,
+    · rw [ite_eq_left h, ite_eq_left h, div_eq_mul_inv,
         map_natCast (ZMod.castHom (pow_dvd_pow 3 hmn) (ZMod (3 ^ mZero x))) M]
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_right h, ite_eq_right h]
   rw [hconv, hreindex]
   refine Finset.sum_congr rfl (fun X _ => ?_)
   rw [cn]
@@ -870,8 +870,8 @@ theorem osc_syracZ_eq_sum_dev {m fine : ℕ} (hmn : m ≤ fine) :
     refine Finset.sum_congr rfl (fun a _ => ?_)
     by_cases hc : ZMod.castHom (pow_dvd_pow 3 hmn) (ZMod (3 ^ m)) a
         = ZMod.castHom (pow_dvd_pow 3 hmn) (ZMod (3 ^ m)) Y
-    · rw [if_pos hc, if_pos hc.symm]
-    · rw [if_neg hc, if_neg (fun h => hc h.symm)]
+    · rw [ite_eq_left hc, ite_eq_left hc.symm]
+    · rw [ite_eq_right hc, ite_eq_right (fun h => hc h.symm)]
   rw [osc]
   refine Finset.sum_congr rfl (fun Y _ => ?_)
   rw [hfib Y]
@@ -934,10 +934,10 @@ theorem perNGoodMass_eq_iid (x : ℝ) (n : ℕ) (X : ZMod (3 ^ (n - mZero x))) :
   by_cases h : goodTuple x (n - mZero x) ā
       ∧ (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
           * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x) = X
-  · rw [if_pos h, if_pos h, iid_geomHalf_apply_of_pos _ _ h.1.1,
+  · rw [ite_eq_left h, ite_eq_left h, iid_geomHalf_apply_of_pos _ _ h.1.1,
       ENNReal.toReal_pow, ENNReal.toReal_inv, inv_pow]
     norm_num
-  · rw [if_neg h, if_neg h]
+  · rw [ite_eq_right h, ite_eq_right h]
 
 open Classical in
 /-- **`syracZ` marginal in `fnat`-pushforward form.**  `syracZ k = (geomHalf.iid k).map (ā ↦
@@ -954,8 +954,8 @@ theorem syracZ_toReal_eq_tsum_fnat (x : ℝ) (n : ℕ) (X : ZMod (3 ^ (n - mZero
   refine tsum_congr fun ā => ?_
   by_cases h : (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
       * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x) = X
-  · rw [if_pos h.symm, if_pos h]
-  · rw [if_neg (fun he => h he.symm), if_neg h, ENNReal.toReal_zero]
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (fun he => h he.symm), ite_eq_right h, ENNReal.toReal_zero]
 
 /-- Summability of the `syracZ`-fiber iid mass (bounded above by the full iid mass, which sums to 1). -/
 theorem iid_fiber_summable (k : ℕ) (P : (Fin k → ℕ) → Prop) [DecidablePred P] :
@@ -1041,21 +1041,21 @@ theorem perNHarmonic_eq_sum_cn (x : ℝ) (E : Set ℕ) (n : ℕ)
     congr 1
     refine tsum_congr fun ā => ?_
     by_cases hg : goodTuple x (n - mZero x) ā
-    · rw [if_pos hg, ← tsum_mul_left]
+    · rw [ite_eq_left hg, ← tsum_mul_left]
       refine tsum_congr fun M => ?_
       by_cases hEp : Eprime x E M
       · by_cases hc : (M : ZMod (3 ^ (n - mZero x)))
             = (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
                 * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x)
-        · rw [if_pos ⟨hg, hEp,
+        · rw [ite_eq_left ⟨hg, hEp,
               (solvable_iff_fmapZ (n - mZero x) ā M (hguard ā M hEp)).mpr hc,
-              hguard ā M hEp⟩, if_pos ⟨hEp, hc⟩, div_eq_mul_inv]
-        · rw [if_neg (fun h =>
+              hguard ā M hEp⟩, ite_eq_left ⟨hEp, hc⟩, div_eq_mul_inv]
+        · rw [ite_eq_right (fun h =>
               hc ((solvable_iff_fmapZ (n - mZero x) ā M (hguard ā M hEp)).mp h.2.2.1)),
-            if_neg (fun h => hc h.2), mul_zero]
-      · rw [if_neg (fun h => hEp h.2.1), if_neg (fun h => hEp h.1), mul_zero]
-    · rw [if_neg hg]
-      exact (tsum_congr fun M => if_neg (fun h => hg h.1)).trans tsum_zero
+            ite_eq_right (fun h => hc h.2), mul_zero]
+      · rw [ite_eq_right (fun h => hEp h.2.1), ite_eq_right (fun h => hEp h.1), mul_zero]
+    · rw [ite_eq_right hg]
+      exact (tsum_congr fun M => ite_eq_right (fun h => hg h.1)).trans tsum_zero
   -- summability of the good-restricted fiber (via the iid form, `iid_fiber_summable`)
   have hsummG : ∀ X : ZMod (3 ^ (n - mZero x)),
       Summable (fun ā : Fin (n - mZero x) → ℕ =>
@@ -1071,10 +1071,10 @@ theorem perNHarmonic_eq_sum_cn (x : ℝ) (E : Set ℕ) (n : ℕ)
     by_cases h : goodTuple x (n - mZero x) ā
         ∧ (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
             * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x) = X
-    · rw [if_pos h, if_pos h, iid_geomHalf_apply_of_pos _ _ h.1.1,
+    · rw [ite_eq_left h, ite_eq_left h, iid_geomHalf_apply_of_pos _ _ h.1.1,
         ENNReal.toReal_pow, ENNReal.toReal_inv, inv_pow]
       norm_num
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_right h, ite_eq_right h]
   -- RHS termwise: push `cn X` into the `ā`-tsum of `perNGoodMass X`
   have hRHS : ∀ X : ZMod (3 ^ (n - mZero x)),
       perNGoodMass x n X * cn x E n X
@@ -1114,9 +1114,9 @@ theorem perNHarmonic_eq_sum_cn (x : ℝ) (E : Set ℕ) (n : ℕ)
       intro X
       by_cases hX : (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
           * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x) = X
-      · rw [if_pos ⟨hg, hX⟩, if_pos hX]
-      · rw [if_neg (fun h => hX h.2), if_neg hX, zero_mul]
-    rw [if_pos hg, Finset.sum_congr rfl (fun X _ => hterm X),
+      · rw [ite_eq_left ⟨hg, hX⟩, ite_eq_left hX]
+      · rw [ite_eq_right (fun h => hX h.2), ite_eq_right hX, zero_mul]
+    rw [ite_eq_left hg, Finset.sum_congr rfl (fun X _ => hterm X),
       Finset.sum_ite_eq Finset.univ
         ((fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
           * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x))
@@ -1124,11 +1124,11 @@ theorem perNHarmonic_eq_sum_cn (x : ℝ) (E : Set ℕ) (n : ℕ)
           * ((3 : ℝ) ^ (n - mZero x)
               * ∑' M : ℕ, (if Eprime x E M ∧ (M : ZMod (3 ^ (n - mZero x))) = X
                   then (M : ℝ)⁻¹ else 0))),
-      if_pos (Finset.mem_univ _)]
+      ite_eq_left (Finset.mem_univ _)]
     ring
-  · rw [if_neg hg, mul_zero]
+  · rw [ite_eq_right hg, mul_zero]
     exact (Finset.sum_eq_zero fun X _ => by
-      rw [if_neg (fun h => hg h.1), zero_mul]).symm
+      rw [ite_eq_right (fun h => hg h.1), zero_mul]).symm
 
 /-- On a positive tuple every nonempty prefix sum is `≥ 1` (the `i = 0` summand already is). -/
 theorem pre_pos {k : ℕ} (hk : 0 < k) (ā : Fin k → ℕ) (hpos : ∀ i, 1 ≤ ā i) {m : ℕ}
@@ -1137,7 +1137,7 @@ theorem pre_pos {k : ℕ} (hk : 0 < k) (ā : Fin k → ℕ) (hpos : ∀ i, 1 ≤
     (fun i _ => Nat.zero_le _) (Finset.mem_range.mpr (show 0 < m by omega))
   rw [pre]
   refine le_trans ?_ hs
-  rw [dif_pos hk]
+  rw [dite_eq_left hk]
   exact hpos _
 
 /-- **`fnat` is odd** for `k ≥ 1` on positive tuples: the `m = 0` summand is `3^{k−1}·2^{pre ā 0} =
@@ -1504,8 +1504,8 @@ theorem perNHarmonic_le_at :
     by_cases hgx : goodTuple x (n - mZero x) ā
         ∧ (fnat (n - mZero x) ā : ZMod (3 ^ (n - mZero x)))
             * (2 : ZMod (3 ^ (n - mZero x)))⁻¹ ^ pre ā (n - mZero x) = X
-    · rw [if_pos hgx, if_pos hgx.2]
-    · rw [if_neg hgx]; split_ifs
+    · rw [ite_eq_left hgx, ite_eq_left hgx.2]
+    · rw [ite_eq_right hgx]; split_ifs
       · exact ENNReal.toReal_nonneg
       · exact le_rfl
   -- total `syracZ` mass is `1`
@@ -1683,7 +1683,7 @@ theorem perNTerm_harmonic_approx_atCX :
       by_cases hs : 3 ^ (n - mZero x) ∣ (M * 2 ^ pre ā (n - mZero x) - fnat (n - mZero x) ā)
           ∧ fnat (n - mZero x) ā ≤ M * 2 ^ pre ā (n - mZero x)
       · obtain ⟨hdvd, hle⟩ := hs
-        rw [if_pos ⟨hg, hEp, hdvd, hle⟩, if_pos ⟨hg, hEp⟩, if_pos ⟨hdvd, hle⟩]
+        rw [ite_eq_left ⟨hg, hEp, hdvd, hle⟩, ite_eq_left ⟨hg, hEp⟩, ite_eq_left ⟨hdvd, hle⟩]
         -- window/size facts for this (ā, M)
         have h3pos : (0 : ℝ) < (3 : ℝ) ^ (n - mZero x) := by positivity
         have h2Ppos : (0 : ℝ) < (2 : ℝ) ^ pre ā (n - mZero x) := by positivity
@@ -1765,15 +1765,15 @@ theorem perNTerm_harmonic_approx_atCX :
           rw [div_le_div_iff₀ (mul_pos hQfpos hDpos)
             (mul_pos (mul_pos hLpos hnrmpos) hQpos)]
           nlinarith [mul_le_mul_of_nonneg_left hcoreUP h3pos.le]
-      · rw [if_neg (fun h => hs ⟨h.2.2.1, h.2.2.2⟩), if_pos ⟨hg, hEp⟩, if_neg hs]
+      · rw [ite_eq_right (fun h => hs ⟨h.2.2.1, h.2.2.2⟩), ite_eq_left ⟨hg, hEp⟩, ite_eq_right hs]
         constructor <;> simp
-    · rw [if_neg (fun h => hcond ⟨h.1, h.2.1⟩), if_neg hcond]
+    · rw [ite_eq_right (fun h => hcond ⟨h.1, h.2.1⟩), ite_eq_right hcond]
       constructor <;> simp
   -- summability plumbing (dominating sides)
   have hCSsumm : Summable (fun M : ℕ => if Eprime x E M then (M : ℝ)⁻¹ else 0) := by
     refine summable_of_ne_finset_zero (s := Finset.range
       (⌊Real.exp (Real.log x ^ (0.7 : ℝ)) * (4 / 3) ^ mZero x * x⌋₊ + 1)) (fun b hb => ?_)
-    rw [if_neg]
+    rw [ite_eq_right]
     intro hEp
     exact hb (Finset.mem_range.mpr (by have := Nat.le_floor hEp.2.2.2.2; omega))
   have hdomG2 : ∀ ā M, G2 ā M
@@ -1783,8 +1783,8 @@ theorem perNTerm_harmonic_approx_atCX :
     by_cases h : goodTuple x (n - mZero x) ā ∧ Eprime x E M
         ∧ 3 ^ (n - mZero x) ∣ (M * 2 ^ pre ā (n - mZero x) - fnat (n - mZero x) ā)
         ∧ fnat (n - mZero x) ā ≤ M * 2 ^ pre ā (n - mZero x)
-    · rw [if_pos h, if_pos h.2.1, div_eq_mul_inv]
-    · rw [if_neg h]
+    · rw [ite_eq_left h, ite_eq_left h.2.1, div_eq_mul_inv]
+    · rw [ite_eq_right h]
       split_ifs
       · positivity
       · simp
@@ -1796,21 +1796,21 @@ theorem perNTerm_harmonic_approx_atCX :
     refine (iid_fiber_summable (n - mZero x)
       (fun ā => goodTuple x (n - mZero x) ā)).congr fun ā => ?_
     by_cases h : goodTuple x (n - mZero x) ā
-    · rw [if_pos h, if_pos h, iid_geomHalf_apply_of_pos _ _ h.1,
+    · rw [ite_eq_left h, ite_eq_left h, iid_geomHalf_apply_of_pos _ _ h.1,
         ENNReal.toReal_pow, ENNReal.toReal_inv, inv_pow]
       norm_num
-    · rw [if_neg h, if_neg h]
+    · rw [ite_eq_right h, ite_eq_right h]
   have hG2inner_le : ∀ ā, (∑' M, G2 ā M)
       ≤ (if goodTuple x (n - mZero x) ā then ((2 : ℝ) ^ pre ā (n - mZero x))⁻¹ else 0)
         * (∑' M : ℕ, if Eprime x E M then (M : ℝ)⁻¹ else 0) := by
     intro ā
     by_cases hgd : goodTuple x (n - mZero x) ā
-    · rw [if_pos hgd, ← tsum_mul_left]
+    · rw [ite_eq_left hgd, ← tsum_mul_left]
       exact (hG2M ā).tsum_le_tsum (hdomG2 ā) (hCSsumm.mul_left _)
-    · rw [if_neg hgd, zero_mul]
+    · rw [ite_eq_right hgd, zero_mul]
       have hz : ∀ M, G2 ā M = 0 := by
         intro M; rw [hG2def]; dsimp only
-        exact if_neg (fun h => hgd h.1)
+        exact ite_eq_right (fun h => hgd h.1)
       rw [tsum_congr hz, tsum_zero]
   have hG2outer : Summable (fun ā => ∑' M, G2 ā M) :=
     Summable.of_nonneg_of_le (fun ā => tsum_nonneg (hG2nn ā)) hG2inner_le
@@ -2004,19 +2004,19 @@ theorem good_tuple_whp_iid_atCX :
     have hsumnn : 0 ≤ ∑ n ∈ Finset.range (k + 1), D n ā :=
       Finset.sum_nonneg (fun n _ => hDnn n ā)
     by_cases hg : goodTuple x k ā
-    · rw [if_neg (not_not.mpr hg)]; linarith [hZnn ā]
-    · rw [if_pos hg]
+    · rw [ite_eq_right (not_not.mpr hg)]; linarith [hZnn ā]
+    · rw [ite_eq_left hg]
       -- unfold `¬good`
       rw [goodTuple, not_and_or] at hg
       rcases hg with hpos | hdev
       · -- coord zero ⟹ `Z ā = m ā`, and it dominates
-        have hZm : Z ā = m ā := by simp only [hZ]; rw [if_pos hpos]
+        have hZm : Z ā = m ā := by simp only [hZ]; rw [ite_eq_left hpos]
         linarith
       · -- prefix deviation at some `n* ≤ k`
         push Not at hdev
         obtain ⟨n, hnk, hn⟩ := hdev
         have hnmem : n ∈ Finset.range (k + 1) := Finset.mem_range.mpr (by omega)
-        have hDn : D n ā = m ā := by simp only [hD]; rw [if_pos hn]
+        have hDn : D n ā = m ā := by simp only [hD]; rw [ite_eq_left hn]
         have hsingle : D n ā ≤ ∑ n' ∈ Finset.range (k + 1), D n' ā :=
           Finset.single_le_sum (fun n' _ => hDnn n' ā) hnmem
         rw [hDn] at hsingle; linarith [hZnn ā]
@@ -2025,8 +2025,8 @@ theorem good_tuple_whp_iid_atCX :
     refine (tsum_congr (fun ā => ?_)).trans tsum_zero
     simp only [hZ]
     by_cases hp : (∀ i, 1 ≤ ā i)
-    · rw [if_neg (not_not.mpr hp)]
-    · rw [if_pos hp]; simp only [hm]
+    · rw [ite_eq_right (not_not.mpr hp)]
+    · rw [ite_eq_left hp]; simp only [hm]
       rw [iid_geomHalf_apply_eq_zero_of_not_pos k ā hp, ENNReal.toReal_zero]
   -- per-prefix deviation mass `≤ Ct·Gweight`
   have hDbound : ∀ n ∈ Finset.range (k + 1),
@@ -2168,8 +2168,8 @@ theorem syracZ_sub_perNGoodMass_bound_atCX :
     rw [perNGoodMass_eq_iid, syracZ_toReal_eq_tsum_fnat]
     refine (hGsumm X).tsum_le_tsum (fun ā => ?_) (hFsumm X)
     by_cases hgx : goodTuple x k ā ∧ F ā = X
-    · rw [if_pos hgx, if_pos hgx.2]
-    · rw [if_neg hgx]; split_ifs
+    · rw [ite_eq_left hgx, ite_eq_left hgx.2]
+    · rw [ite_eq_right hgx]; split_ifs
       · exact ENNReal.toReal_nonneg
       · exact le_rfl
   refine ⟨hpoint, ?_⟩
@@ -2193,7 +2193,7 @@ theorem syracZ_sub_perNGoodMass_bound_atCX :
     have hfull : ∑ X : ZMod (3 ^ k), (if F ā = X then ((geomHalf.iid k) ā).toReal else 0)
         = ((geomHalf.iid k) ā).toReal := by
       rw [Finset.sum_ite_eq Finset.univ (F ā) (fun _ => ((geomHalf.iid k) ā).toReal),
-        if_pos (Finset.mem_univ _)]
+        ite_eq_left (Finset.mem_univ _)]
     by_cases hg : goodTuple x k ā
     · have hgood : ∑ X : ZMod (3 ^ k),
           (if goodTuple x k ā ∧ F ā = X then ((geomHalf.iid k) ā).toReal else 0)
@@ -2203,14 +2203,14 @@ theorem syracZ_sub_perNGoodMass_bound_atCX :
               = (if F ā = X then ((geomHalf.iid k) ā).toReal else 0) := by
           intro X
           by_cases hX : F ā = X
-          · rw [if_pos ⟨hg, hX⟩, if_pos hX]
-          · rw [if_neg (fun h => hX h.2), if_neg hX]
+          · rw [ite_eq_left ⟨hg, hX⟩, ite_eq_left hX]
+          · rw [ite_eq_right (fun h => hX h.2), ite_eq_right hX]
         rw [Finset.sum_congr rfl (fun X _ => hcongr X), hfull]
-      rw [hfull, hgood, if_neg (not_not.mpr hg), sub_self]
+      rw [hfull, hgood, ite_eq_right (not_not.mpr hg), sub_self]
     · have hgood : ∑ X : ZMod (3 ^ k),
           (if goodTuple x k ā ∧ F ā = X then ((geomHalf.iid k) ā).toReal else 0) = 0 :=
-        Finset.sum_eq_zero (fun X _ => if_neg (fun h => hg h.1))
-      rw [hfull, hgood, if_pos hg, sub_zero]
+        Finset.sum_eq_zero (fun X _ => ite_eq_right (fun h => hg h.1))
+      rw [hfull, hgood, ite_eq_left hg, sub_zero]
   rw [hcollapse]
   exact hwhp x hx k hkn
 

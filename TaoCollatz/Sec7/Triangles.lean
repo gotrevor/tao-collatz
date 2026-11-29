@@ -761,7 +761,7 @@ theorem black_of_le_lstar (hξ : ¬ 3 ∣ ξ) (h2j : 2 * j + 1 ≤ n)
   classical
   have hex := exists_white_above n ξ hξ j l h2j
   unfold lstar at h2
-  rw [upRun, dif_pos hex] at h2
+  rw [upRun, dite_eq_left hex] at h2
   have hi : (l' - l).toNat < Nat.find hex := by omega
   have hmin := Nat.find_min hex hi
   rw [not_not] at hmin
@@ -775,7 +775,7 @@ theorem le_lstar (hξ : ¬ 3 ∣ ξ) (h2j : 2 * j + 1 ≤ n) (hb : black n ξ j 
   classical
   have hex := exists_white_above n ξ hξ j l h2j
   unfold lstar
-  rw [upRun, dif_pos hex]
+  rw [upRun, dite_eq_left hex]
   have h0 : 0 < Nat.find hex := by
     rcases Nat.eq_zero_or_pos (Nat.find hex) with h | h
     · exfalso
@@ -792,7 +792,7 @@ theorem white_above_lstar (hξ : ¬ 3 ∣ ξ) (h2j : 2 * j + 1 ≤ n) :
   classical
   have hex := exists_white_above n ξ hξ j l h2j
   unfold lstar
-  rw [upRun, dif_pos hex]
+  rw [upRun, dite_eq_left hex]
   have hs := Nat.find_spec hex
   have hcast : l + (Nat.find hex : ℤ) - 1 + 1 = l + Nat.find hex := by ring
   rw [hcast]
@@ -933,7 +933,7 @@ theorem lstar_eq_of {n ξ : ℕ} {j : ℕ} {l L : ℤ} (hl : l ≤ L)
     ⟨(L + 1 - l).toNat, by
       rw [show l + ((L + 1 - l).toNat : ℤ) = L + 1 from by omega]; exact hw⟩
   unfold lstar upRun
-  rw [dif_pos hex]
+  rw [dite_eq_left hex]
   have hle : Nat.find hex ≤ (L + 1 - l).toNat := Nat.find_le (by
     rw [show l + ((L + 1 - l).toNat : ℤ) = L + 1 from by omega]; exact hw)
   have hge : (L + 1 - l).toNat ≤ Nat.find hex := by

@@ -34,7 +34,7 @@ namespace TaoCollatz
 /-- Reindex a `∑'` over ℕ whose zeroth term is suppressed to a shifted `∑'`. -/
 theorem tsum_ite_zero_eq_succ (g : ℕ → ℝ≥0∞) :
     ∑' a : ℕ, (if a = 0 then 0 else g a) = ∑' n : ℕ, g (n + 1) := by
-  rw [tsum_eq_zero_add' ENNReal.summable]; simp
+  rw [tsum_eq_zero_add' CompleteLattice.summable]; simp
 
 /-- `Geom(2)`: `P(a) = 2⁻ᵃ` for `a ≥ 1` (paper Def 1.7). -/
 noncomputable def geomHalf : PMF ℕ :=
@@ -43,7 +43,7 @@ noncomputable def geomHalf : PMF ℕ :=
       rw [tsum_ite_zero_eq_succ (fun a => (2⁻¹ : ℝ≥0∞) ^ a),
         ENNReal.tsum_geometric_add_one, ENNReal.one_sub_inv_two, inv_inv,
         ENNReal.inv_mul_cancel (by norm_num) (by finiteness)]
-    rw [← h]; exact ENNReal.summable.hasSum⟩
+    rw [← h]; exact CompleteLattice.summable.hasSum⟩
 
 /-- `Geom(4)`-shaped law: `P(a) = 4⁻¹·(3/4)^(a-1)` for `a ≥ 1`. -/
 noncomputable def geomQuarter : PMF ℕ :=
@@ -58,7 +58,7 @@ noncomputable def geomQuarter : PMF ℕ :=
           show (1 : ℝ≥0∞) + 3 = 4 from by norm_num,
           ENNReal.mul_inv_cancel (by norm_num) (by finiteness)]
       rw [hden, inv_inv, ENNReal.inv_mul_cancel (by norm_num) (by finiteness)]
-    rw [← h]; exact ENNReal.summable.hasSum⟩
+    rw [← h]; exact CompleteLattice.summable.hasSum⟩
 
 /-- Pointwise real mass of `geomQuarter`: `4⁻¹·(3/4)^(a-1)` for `a ≥ 1`. -/
 theorem geomQuarter_toReal (k : ℕ) :
@@ -89,14 +89,14 @@ theorem geomQuarter_tail (t : ℕ) :
       (if t < k then (geomQuarter k).toReal else 0) = 0 := by
     intro k hk
     have hlt : ¬ t < k := fun h => hk ⟨k - (t + 1), by show t + 1 + (k - (t + 1)) = k; omega⟩
-    rw [if_neg hlt]
+    rw [ite_eq_right hlt]
   have heq : ((fun k => if t < k then (geomQuarter k).toReal else 0)
         ∘ (fun i : ℕ => t + 1 + i))
       = fun i : ℕ => (4⁻¹ * (3 / 4 : ℝ) ^ t) * (3 / 4 : ℝ) ^ i := by
     funext i
     simp only [Function.comp]
-    rw [if_pos (by omega : t < t + 1 + i), geomQuarter_toReal,
-      if_neg (by omega : ¬ t + 1 + i = 0),
+    rw [ite_eq_left (by omega : t < t + 1 + i), geomQuarter_toReal,
+      ite_eq_right (by omega : ¬ t + 1 + i = 0),
       show t + 1 + i - 1 = t + i from by omega, pow_add]
     ring
   have hgeo : HasSum (fun i : ℕ => (3 / 4 : ℝ) ^ i) 4 := by
@@ -137,7 +137,7 @@ theorem pascalR_hasSum :
     | (n + 2) =>
       have h2 : ¬ (n + 2 < 2) := by omega
       have h0 : ¬ (n + 2 = 0) := by omega
-      simp only [if_neg h2, if_neg h0, add_zero]
+      simp only [ite_eq_right h2, ite_eq_right h0, add_zero]
       push_cast
       ring
   rwa [hfun] at hsum
@@ -153,8 +153,8 @@ theorem pascalFun_hasSum :
       funext b
       simp only [hfnn]
       by_cases hb : b < 2
-      · rw [if_pos hb, if_pos hb, NNReal.coe_zero]
-      · rw [if_neg hb, if_neg hb, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_inv,
+      · rw [ite_eq_left hb, ite_eq_left hb, NNReal.coe_zero]
+      · rw [ite_eq_right hb, ite_eq_right hb, NNReal.coe_mul, NNReal.coe_pow, NNReal.coe_inv,
           NNReal.coe_natCast, NNReal.coe_ofNat]
     rw [hfun]; push_cast; exact pascalR_hasSum
   have hNN : HasSum fnn 1 := NNReal.hasSum_coe.mp hR
@@ -165,8 +165,8 @@ theorem pascalFun_hasSum :
     funext b
     simp only [hfnn]
     by_cases hb : b < 2
-    · rw [if_pos hb, if_pos hb, ENNReal.coe_zero]
-    · rw [if_neg hb, if_neg hb, ENNReal.coe_mul, ENNReal.coe_pow,
+    · rw [ite_eq_left hb, ite_eq_left hb, ENNReal.coe_zero]
+    · rw [ite_eq_right hb, ite_eq_right hb, ENNReal.coe_mul, ENNReal.coe_pow,
         ENNReal.coe_inv (by norm_num), ENNReal.coe_natCast, ENNReal.coe_ofNat]
   rw [hfun2] at hEN
   simpa using hEN
@@ -183,12 +183,12 @@ theorem pascalNe3Fun_hasSum :
   set f : ℕ → ℝ≥0∞ := fun b => if b < 2 then 0 else ((b - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ b with hf
   have hf1 : ∑' b, f b = 1 := pascalFun_hasSum.tsum_eq
   have hsplit : ∑' b, f b = f 3 + ∑' b, if b = 3 then 0 else f b := by
-    have h := ENNReal.tsum_eq_add_tsum_ite (f := f) 3
+    have h := tsum_eq_add_tsum_ite (f := f) 3
     convert h using 4 with x
     by_cases hx : x = 3 <;> simp [hx]
   have hf3 : f 3 = 4⁻¹ := by
     simp only [hf]
-    rw [if_neg (by omega), show ((3 - 1 : ℕ) : ℝ≥0∞) = 2 by norm_num, pow_succ',
+    rw [ite_eq_right (by omega), show ((3 - 1 : ℕ) : ℝ≥0∞) = 2 by norm_num, pow_succ',
       ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by finiteness), one_mul,
       ← ENNReal.inv_pow]
     norm_num
@@ -217,7 +217,7 @@ theorem pascalNe3Fun_hasSum :
       ENNReal.mul_inv_cancel (by norm_num) (by finiteness),
       ENNReal.inv_mul_cancel (by norm_num) (by finiteness), one_mul]
   rw [← hval]
-  exact ENNReal.summable.hasSum
+  exact CompleteLattice.summable.hasSum
 
 /-- `Pascal` conditioned to avoid `b = 3` (§7 pairing); reweighted by `4/3`. -/
 noncomputable def pascalNe3 : PMF ℕ :=
@@ -304,8 +304,8 @@ theorem negBinomial_apply (n L : ℕ) (hn : 1 ≤ n) (hL : 1 ≤ L) :
         simp
       exact if_congr hiff rfl rfl
     rw [tsum_congr hinner,
-      tsum_eq_single L (fun a ha => by rw [if_neg (Ne.symm ha), mul_zero]),
-      if_pos rfl, mul_one, geomHalf_apply, if_neg (by omega), Nat.choose_zero_right,
+      tsum_eq_single L (fun a ha => by rw [ite_eq_right (Ne.symm ha), mul_zero]),
+      ite_eq_left rfl, mul_one, geomHalf_apply, ite_eq_right (by omega), Nat.choose_zero_right,
       Nat.cast_one, one_mul]
   | succ m IH =>
     rw [map_sum_apply, PMF.tsum_iid_succ_mul]
@@ -316,8 +316,8 @@ theorem negBinomial_apply (n L : ℕ) (hn : 1 ≤ n) (hL : 1 ≤ L) :
             then ((L - a - 1).choose m : ℝ≥0∞) * 2⁻¹ ^ L else 0 := by
       intro a
       rcases Nat.eq_zero_or_pos a with rfl | ha1
-      · rw [geomHalf_apply, if_pos rfl, zero_mul,
-          if_neg (by rw [Finset.mem_Ico]; omega)]
+      · rw [geomHalf_apply, ite_eq_left rfl, zero_mul,
+          ite_eq_right (by rw [Finset.mem_Ico]; omega)]
       rcases lt_or_ge a L with haL | haL
       · -- 1 ≤ a < L: the inner sum is the (m+1)-fold iid sum mass at L - a
         have hin : (∑' w : Fin (m + 1) → ℕ, (geomHalf.iid (m + 1)) w
@@ -331,22 +331,22 @@ theorem negBinomial_apply (n L : ℕ) (hn : 1 ≤ n) (hL : 1 ≤ L) :
             rw [Fin.sum_cons]
             omega
           exact if_congr hiff rfl rfl
-        rw [hin, IH (L - a) (by omega), if_pos (by rw [Finset.mem_Ico]; omega),
-          geomHalf_apply, if_neg (by omega), ← mul_assoc,
+        rw [hin, IH (L - a) (by omega), ite_eq_left (by rw [Finset.mem_Ico]; omega),
+          geomHalf_apply, ite_eq_right (by omega), ← mul_assoc,
           mul_comm ((2 : ℝ≥0∞)⁻¹ ^ a), mul_assoc, ← pow_add,
           show a + (L - a) = L from by omega]
       · -- a ≥ L: every atom needs total > L or a sum-zero iid tail (mass 0)
         have hin : (∑' w : Fin (m + 1) → ℕ, (geomHalf.iid (m + 1)) w
               * (if L = ∑ i, Fin.cons (α := fun _ => ℕ) a w i then 1 else 0)) = 0 := by
-          refine ENNReal.tsum_eq_zero.mpr fun w => ?_
+          refine tsum_eq_zero_iff.mpr fun w => ?_
           rw [Fin.sum_cons]
           split_ifs with h
           · rw [iid_geomHalf_sum_zero (by omega) w (by omega), zero_mul]
           · rw [mul_zero]
-        rw [hin, mul_zero, if_neg (by rw [Finset.mem_Ico]; omega)]
+        rw [hin, mul_zero, ite_eq_right (by rw [Finset.mem_Ico]; omega)]
     rw [tsum_congr hinner,
-      tsum_eq_sum (s := Finset.Ico 1 L) (fun a ha => if_neg ha),
-      Finset.sum_congr rfl (fun a ha => if_pos ha), ← Finset.sum_mul,
+      tsum_eq_sum (s := Finset.Ico 1 L) (fun a ha => ite_eq_right ha),
+      Finset.sum_congr rfl (fun a ha => ite_eq_left ha), ← Finset.sum_mul,
       ← Nat.cast_sum, sum_Ico_choose_shift]
 
 /-- Definitional bridge: `pascal` is the pushforward of `geomHalf.iid 2` under summation
@@ -361,7 +361,7 @@ theorem pascal_eq_map_iid :
   rcases b with _ | b
   · -- `b = 0`: both sides vanish
     rw [show pascal 0 = 0 from rfl, map_sum_apply]
-    refine (ENNReal.tsum_eq_zero.mpr fun v => ?_).symm
+    refine (tsum_eq_zero_iff.mpr fun v => ?_).symm
     split_ifs with h
     · rw [iid_geomHalf_sum_zero (by omega) v (by omega), zero_mul]
     · rw [mul_zero]
@@ -373,8 +373,8 @@ theorem pascal_eq_map_iid :
     show (if b + 1 < 2 then (0 : ℝ≥0∞) else ((b + 1 - 1 : ℕ) : ℝ≥0∞) * 2⁻¹ ^ (b + 1))
       = (b : ℝ≥0∞) * 2⁻¹ ^ (b + 1)
     rcases Nat.eq_zero_or_pos b with rfl | hb
-    · rw [if_pos (by omega)]
+    · rw [ite_eq_left (by omega)]
       simp
-    · rw [if_neg (by omega), Nat.add_sub_cancel]
+    · rw [ite_eq_right (by omega), Nat.add_sub_cancel]
 
 end TaoCollatz
